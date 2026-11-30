@@ -3,6 +3,7 @@ import SwiftUI
 struct OrdersBoardView: View {
     @EnvironmentObject private var session: AdminSession
     @State private var showSettings = false
+    @State private var showSoldOut = false
 
     private let waitingOptions = [15, 30, 60, 120]
 
@@ -51,6 +52,7 @@ struct OrdersBoardView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Button("Sold out items") { showSoldOut = true }
                         Button("Settings") { showSettings = true }
                         Button("Clear orders") {
                             Task { await session.dismissAllOrders() }
@@ -67,6 +69,10 @@ struct OrdersBoardView: View {
                 }
             }
             .modifier(HideIPadSidebarToggle())
+            .sheet(isPresented: $showSoldOut) {
+                SoldOutItemsView()
+                    .environmentObject(session)
+            }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
                     .environmentObject(session)

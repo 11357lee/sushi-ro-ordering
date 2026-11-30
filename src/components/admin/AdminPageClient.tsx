@@ -22,7 +22,7 @@ import {
 import { acceptSecondsRemaining } from "@/lib/order-accept-window";
 import { adminSound, ADMIN_SOUND_POST_CLEAR_MUTE_MS } from "@/lib/admin-sound";
 
-type AdminTab = "orders" | "settings";
+type AdminTab = "orders" | "settings" | "soldout";
 
 const CUSTOMER_CANCELLED_REASON = "Customer cancelled online";
 const PREP_MINUTE_OPTIONS_PRIMARY = ["5", "10", "15", "20", "25", "30", "35", "40", "45", "50"];
@@ -924,8 +924,8 @@ export function AdminPageClient() {
     const newPending = newOrders.filter((order) => order.status === "pending");
     if (newPending.length === 0) return;
 
-    // Settings page stays undisturbed (no popup close, no forced navigation).
-    if (tab === "settings") return;
+    // Settings / sold-out pages stay undisturbed (no popup close, no forced navigation).
+    if (tab === "settings" || tab === "soldout") return;
 
     if (soundEnabled && soundUnlocked && restaurantOpen) {
       const kind = newPending.some((order) => order.pickup_type === "asap")
@@ -1084,6 +1084,16 @@ export function AdminPageClient() {
                   className="block min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-base font-medium text-stone-800 hover:bg-stone-50"
                 >
                   Orders
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("soldout");
+                    setMoreOpen(false);
+                  }}
+                  className="block min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-base font-medium text-stone-800 hover:bg-stone-50"
+                >
+                  Sold out items
                 </button>
                 <button
                   type="button"
@@ -1667,85 +1677,103 @@ export function AdminPageClient() {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-lg font-semibold text-stone-900">Sold out items</h2>
-            <p className="mt-1 text-sm text-stone-600">
-              Mark items unavailable on the customer menu.
-            </p>
-            <div className="mt-4 space-y-6">
-              {menu?.sections.map((menuSection) => (
-                <div key={menuSection.id}>
-                  <h3
-                    className={`mb-3 text-base font-bold ${
-                      menuSection.slug === "gluten-free" ? "text-blue-900" : "text-stone-900"
-                    }`}
-                  >
-                    {toDisplayName(menuSection.name)}
-                  </h3>
-                  <div className="space-y-3">
-              {menuItemsByCategory
-                .filter(({ section }) => section?.id === menuSection.id)
-                .map(({ category, section, items }) => {
-                const expanded = expandedSoldOutCategory === category.id;
-                const soldOutCount = items.filter((item) => soldOutIds.includes(item.id)).length;
-                const isGFCategory = section?.slug === "gluten-free";
+        </div>
+      )}
 
-                return (
-                  <div
-                    key={category.id}
-                    className={`rounded-xl border bg-white ${
-                      isGFCategory ? "border-blue-200 bg-blue-50/40" : "border-stone-200"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedSoldOutCategory(expanded ? null : category.id)
-                      }
-                      className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
-                    >
-                      <span className={`font-semibold ${isGFCategory ? "text-blue-950" : "text-stone-900"}`}>
-                        {toDisplayName(category.name)}
-                      </span>
-                      <span className="text-sm text-stone-500">
-                        {soldOutCount > 0 ? `${soldOutCount} sold out` : `${items.length} items`}
-                      </span>
-                    </button>
+      {tab === "soldout" && (
+        <div className="mt-6 space-y-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold text-stone-900">Sold out items</h2>
+            <button
+              type="button"
+              onClick={() => setTab("orders")}
+              className="min-h-11 rounded-xl border border-stone-300 px-4 py-2.5 text-base font-semibold text-stone-700 hover:bg-stone-50"
+            >
+              Back to orders
+            </button>
+          </div>
+          <p className="text-sm text-stone-600">Mark items unavailable on the customer menu.</p>
+          <div className="space-y-6">
+            {menu?.sections.map((menuSection) => (
+              <div key={menuSection.id}>
+                <h3
+                  className={`mb-3 text-base font-bold ${
+                    menuSection.slug === "gluten-free" ? "text-blue-900" : "text-stone-900"
+                  }`}
+                >
+                  {toDisplayName(menuSection.name)}
+                </h3>
+                <div className="space-y-3">
+                  {menuItemsByCategory
+                    .filter(({ section }) => section?.id === menuSection.id)
+                    .map(({ category, section, items }) => {
+                      const expanded = expandedSoldOutCategory === category.id;
+                      const soldOutCount = items.filter((item) =>
+                        soldOutIds.includes(item.id)
+                      ).length;
+                      const isGFCategory = section?.slug === "gluten-free";
 
-                    {expanded && (
-                      <div className="flex flex-wrap gap-2 border-t border-stone-100 p-4">
-                        {items.map((item: MenuItem) => {
-                          const soldOut = soldOutIds.includes(item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => toggleSoldOut(item.id)}
-                              className={`min-h-11 rounded-xl px-3.5 py-2 text-base font-medium ${
-                                soldOut
-                                  ? isGFCategory
-                                    ? "bg-blue-200 text-blue-950 ring-1 ring-blue-400"
-                                    : "bg-red-100 text-red-800 ring-1 ring-red-200"
-                                  : isGFCategory
-                                    ? "bg-blue-100 text-blue-900 ring-1 ring-blue-300"
-                                    : "bg-stone-100 text-stone-700"
+                      return (
+                        <div
+                          key={category.id}
+                          className={`rounded-xl border bg-white ${
+                            isGFCategory ? "border-blue-200 bg-blue-50/40" : "border-stone-200"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedSoldOutCategory(expanded ? null : category.id)
+                            }
+                            className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
+                          >
+                            <span
+                              className={`font-semibold ${
+                                isGFCategory ? "text-blue-950" : "text-stone-900"
                               }`}
                             >
-                              {toDisplayName(item.name)}
-                              {soldOut ? " · Sold out" : ""}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-                  </div>
+                              {toDisplayName(category.name)}
+                            </span>
+                            <span className="text-sm text-stone-500">
+                              {soldOutCount > 0
+                                ? `${soldOutCount} sold out`
+                                : `${items.length} items`}
+                            </span>
+                          </button>
+
+                          {expanded && (
+                            <div className="flex flex-wrap gap-2 border-t border-stone-100 p-4">
+                              {items.map((item: MenuItem) => {
+                                const soldOut = soldOutIds.includes(item.id);
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => toggleSoldOut(item.id)}
+                                    className={`min-h-11 rounded-xl px-3.5 py-2 text-base font-medium ${
+                                      soldOut
+                                        ? isGFCategory
+                                          ? "bg-blue-200 text-blue-950 ring-1 ring-blue-400"
+                                          : "bg-red-100 text-red-800 ring-1 ring-red-200"
+                                        : isGFCategory
+                                          ? "bg-blue-100 text-blue-900 ring-1 ring-blue-300"
+                                          : "bg-stone-100 text-stone-700"
+                                    }`}
+                                  >
+                                    {toDisplayName(item.name)}
+                                    {soldOut ? " · Sold out" : ""}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                 </div>
-              ))}
-            </div>
-          </section>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

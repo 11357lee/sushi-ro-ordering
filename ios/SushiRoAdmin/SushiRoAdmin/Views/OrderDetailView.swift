@@ -40,35 +40,53 @@ struct OrderDetailView: View {
                 header
                 Divider()
                 ZStack(alignment: .bottomLeading) {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 10) {
-                            if let notes = notesText {
-                                Text(notes)
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(.red)
-                                    .padding(10)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(Color.red.opacity(0.1))
-                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            }
-
-                            FlexibleChipWrap(items: liveOrder.extras)
-
-                            ForEach(sortedItems) { item in
-                                itemRow(item)
-                            }
-
-                            // Empty bottom space — tap to return to the order board
-                            Color.clear
-                                .frame(maxWidth: .infinity, minHeight: 160)
-                                .contentShape(Rectangle())
-                                .onTapGesture { onClose() }
+                    GeometryReader { geo in
+                        ScrollView {
+                            ZStack(alignment: .topLeading) {
+                                // Full popup body backdrop — tap empty area to close
+                                Button(action: onClose) {
+                                    Color.clear
+                                        .frame(
+                                            width: geo.size.width,
+                                            height: max(geo.size.height, 420)
+                                        )
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
                                 .accessibilityLabel("Back to orders")
-                                .accessibilityAddTraits(.isButton)
+
+                                VStack(alignment: .leading, spacing: 10) {
+                                    if let notes = notesText {
+                                        Text(notes)
+                                            .font(.body.weight(.semibold))
+                                            .foregroundStyle(.red)
+                                            .padding(10)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .background(Color.red.opacity(0.1))
+                                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    }
+
+                                    FlexibleChipWrap(items: liveOrder.extras)
+
+                                    ForEach(sortedItems) { item in
+                                        itemRow(item)
+                                    }
+
+                                    // Extra empty region under items so there is always
+                                    // a clear tap target below the last line.
+                                    Button(action: onClose) {
+                                        Color.clear
+                                            .frame(maxWidth: .infinity, minHeight: 200)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Back to orders")
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.top, 12)
+                                .padding(.bottom, 56)
+                            }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.top, 12)
-                        .padding(.bottom, 56)
                     }
 
                     Button(action: onClose) {

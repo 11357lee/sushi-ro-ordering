@@ -1407,14 +1407,24 @@ export function AdminPageClient() {
                 </div>
 
                 <div className="relative min-h-0 flex-1">
-                  <div className="h-full overflow-y-auto overscroll-contain px-4 py-3 pb-16">
-                    <SpecialNotes order={itemsPopupOrder} />
-                    <OrderItems order={itemsPopupOrder} menuItemsById={menuItemsById} />
-                    {/* Empty bottom space — tap to return to the order board */}
+                  <div
+                    className="flex h-full flex-col overflow-y-auto overscroll-contain px-4 py-3 pb-16"
+                    onClick={() => setItemsPopupOrderId(null)}
+                    role="presentation"
+                  >
+                    {/* Item content stops the close-on-empty-space click */}
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      role="presentation"
+                    >
+                      <SpecialNotes order={itemsPopupOrder} />
+                      <OrderItems order={itemsPopupOrder} menuItemsById={menuItemsById} />
+                    </div>
+                    {/* Remaining empty space inside the popup — tap returns to orders */}
                     <button
                       type="button"
-                      onClick={() => setItemsPopupOrderId(null)}
-                      className="mt-3 min-h-[10rem] w-full cursor-pointer bg-transparent"
+                      className="mt-2 min-h-[12rem] w-full flex-1 cursor-pointer bg-transparent"
                       aria-label="Back to orders"
                     />
                   </div>

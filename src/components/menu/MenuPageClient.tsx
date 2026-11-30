@@ -6,6 +6,7 @@ import { CategoryNav, SectionTabs } from "@/components/menu/CategoryNav";
 import { MenuItemCard } from "@/components/menu/MenuItemCard";
 import { MenuSearch } from "@/components/menu/MenuSearch";
 import { RestaurantBanner } from "@/components/menu/RestaurantBanner";
+import { BackToMainButton } from "@/components/layout/BackToMainButton";
 import { BackToTopButton } from "@/components/layout/BackToTopButton";
 import { CATEGORY_DESCRIPTION_FALLBACKS } from "@/lib/constants";
 import { isRawOption } from "@/lib/data/menu-option-groups";
@@ -142,6 +143,13 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
     [activeCategory, sectionCategories]
   );
 
+  const goBackToMain = () => {
+    setSearch("");
+    setActiveCategory(null);
+    setActiveSection("menu");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <>
       <RestaurantBanner initialSettings={settings} initialWaitingTime={waitingTime} />
@@ -247,7 +255,16 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
         {filteredItems.length === 0 && (
           <p className="py-12 text-center text-stone-500">No items found.</p>
         )}
+
+        {/* Empty bottom hit area — tap to return to the main (top) page */}
+        <button
+          type="button"
+          onClick={goBackToMain}
+          className="mt-2 min-h-[32vh] w-full cursor-pointer rounded-xl bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-400"
+          aria-label="Back to main page"
+        />
       </div>
+      <BackToMainButton onBackToMain={goBackToMain} />
       <BackToTopButton />
     </>
   );

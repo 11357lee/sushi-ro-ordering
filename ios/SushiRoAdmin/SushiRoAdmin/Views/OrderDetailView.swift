@@ -39,26 +39,50 @@ struct OrderDetailView: View {
             VStack(spacing: 0) {
                 header
                 Divider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if let notes = notesText {
-                            Text(notes)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.red)
-                                .padding(10)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color.red.opacity(0.1))
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        }
+                ZStack(alignment: .bottomLeading) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 10) {
+                            if let notes = notesText {
+                                Text(notes)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.red)
+                                    .padding(10)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Color.red.opacity(0.1))
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
 
-                        FlexibleChipWrap(items: liveOrder.extras)
+                            FlexibleChipWrap(items: liveOrder.extras)
 
-                        ForEach(sortedItems) { item in
-                            itemRow(item)
+                            ForEach(sortedItems) { item in
+                                itemRow(item)
+                            }
+
+                            // Empty bottom space — tap to return to the order board
+                            Color.clear
+                                .frame(maxWidth: .infinity, minHeight: 160)
+                                .contentShape(Rectangle())
+                                .onTapGesture { onClose() }
+                                .accessibilityLabel("Back to orders")
+                                .accessibilityAddTraits(.isButton)
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                        .padding(.bottom, 56)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+
+                    Button(action: onClose) {
+                        Image(systemName: "house.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 40, height: 40)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(Color(uiColor: .separator), lineWidth: 1))
+                    }
+                    .accessibilityLabel("Back to orders")
+                    .padding(.leading, 14)
+                    .padding(.bottom, 12)
                 }
 
                 if liveOrder.isPending {

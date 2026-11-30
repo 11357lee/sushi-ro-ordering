@@ -1406,9 +1406,39 @@ export function AdminPageClient() {
                   </div>
                 </div>
 
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
-                  <SpecialNotes order={itemsPopupOrder} />
-                  <OrderItems order={itemsPopupOrder} menuItemsById={menuItemsById} />
+                <div className="relative min-h-0 flex-1">
+                  <div className="h-full overflow-y-auto overscroll-contain px-4 py-3 pb-16">
+                    <SpecialNotes order={itemsPopupOrder} />
+                    <OrderItems order={itemsPopupOrder} menuItemsById={menuItemsById} />
+                    {/* Empty bottom space — tap to return to the order board */}
+                    <button
+                      type="button"
+                      onClick={() => setItemsPopupOrderId(null)}
+                      className="mt-3 min-h-[10rem] w-full cursor-pointer bg-transparent"
+                      aria-label="Back to orders"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setItemsPopupOrderId(null)}
+                    className="absolute bottom-3 left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-md hover:bg-stone-50"
+                    aria-label="Back to orders"
+                    title="Back to orders"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 10.5 12 3l9 7.5" />
+                      <path d="M5 9.5V21h14V9.5" />
+                    </svg>
+                  </button>
                 </div>
 
                 {itemsPopupOrder.status === "pending" && (

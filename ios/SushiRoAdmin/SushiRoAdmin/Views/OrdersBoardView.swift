@@ -35,9 +35,12 @@ struct OrdersBoardView: View {
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Sushi-Ro Orders")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if session.testMode {
+                // Only show leading chrome when it has a real label — avoids a
+                // dead/empty top-left control on iPad.
+                if session.testMode {
+                    ToolbarItem(placement: .topBarLeading) {
                         Text("TEST MODE")
                             .font(.caption.bold())
                             .padding(.horizontal, 8)
@@ -63,6 +66,7 @@ struct OrdersBoardView: View {
                     .accessibilityLabel("More options")
                 }
             }
+            .modifier(HideIPadSidebarToggle())
             .sheet(isPresented: $showSettings) {
                 SettingsView()
                     .environmentObject(session)
@@ -136,6 +140,17 @@ struct OrdersBoardView: View {
 
     private func foreground(for minutes: Int) -> Color {
         session.waitingMinutes == minutes ? .white : .primary
+    }
+}
+
+/// iPad NavigationStack often injects a sidebar toggle that does nothing in this app.
+private struct HideIPadSidebarToggle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.toolbar(removing: .sidebarToggle)
+        } else {
+            content
+        }
     }
 }
 

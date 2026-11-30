@@ -55,10 +55,12 @@ struct OrdersBoardView: View {
                         Divider()
                         Button("Logout", role: .destructive) { session.logout() }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .font(.title3)
-                            .frame(minWidth: 44, minHeight: 44)
+                        Text("More")
+                            .font(.body.weight(.semibold))
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
                     }
+                    .accessibilityLabel("More options")
                 }
             }
             .sheet(isPresented: $showSettings) {

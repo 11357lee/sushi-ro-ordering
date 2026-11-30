@@ -1068,10 +1068,10 @@ export function AdminPageClient() {
             <button
               type="button"
               onClick={() => setMoreOpen((open) => !open)}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-xl font-bold leading-none text-stone-700 hover:bg-stone-50"
+              className="flex min-h-11 items-center justify-center rounded-xl border border-stone-300 bg-white px-3.5 text-base font-semibold text-stone-700 hover:bg-stone-50"
               aria-label="More admin options"
             >
-              ⋯
+              More
             </button>
             {moreOpen && (
               <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-stone-200 bg-white p-1.5 shadow-lg">

@@ -17,7 +17,7 @@ struct LoginView: View {
                 }
 
                 Section("Server") {
-                    TextField("https://your-app.vercel.app", text: $session.serverURLString)
+                    TextField("https://sushi-ro.com", text: $session.serverURLString)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)

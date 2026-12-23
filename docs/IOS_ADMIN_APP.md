@@ -37,7 +37,7 @@ Designed for:
    **Settings → General → VPN & Device Management → Developer App → Trust**
 
 5. In the app login screen:
-   - **Server**: `https://sushi-ro.com`
+   - Server is fixed to `https://sushi-ro.com`
    - **Admin key**: same `ADMIN_API_KEY` as in Vercel
 
 ## Requirements

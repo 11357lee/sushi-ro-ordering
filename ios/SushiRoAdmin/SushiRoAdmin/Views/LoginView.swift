@@ -17,10 +17,11 @@ struct LoginView: View {
                 }
 
                 Section("Server") {
-                    TextField("https://sushi-ro.com", text: $session.serverURLString)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
+                    Text("https://sushi-ro.com")
+                        .foregroundStyle(.secondary)
+                    Text("This kitchen app always uses sushi-ro.com.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Admin key") {

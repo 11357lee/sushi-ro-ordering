@@ -6,6 +6,7 @@ import UIKit
 final class AdminSession: ObservableObject {
     private static let serverURLKey = "sushi-ro-admin-server-url"
     private static let rememberKeyAccount = "admin-api-key"
+    static let defaultServerURL = "https://sushi-ro.com"
 
     @Published var serverURLString: String
     @Published var apiKey: String = ""
@@ -35,14 +36,10 @@ final class AdminSession: ObservableObject {
     private var cancelAlerted = Set<String>()
 
     init() {
-        let savedURL =
-            UserDefaults.standard.string(forKey: Self.serverURLKey)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let defaultURL = savedURL?.isEmpty == false
-            ? savedURL!
-            : "https://sushi-ro-ordering.vercel.app"
-        serverURLString = defaultURL
-        let url = URL(string: defaultURL) ?? URL(string: "https://sushi-ro-ordering.vercel.app")!
+        // Kitchen iPads always talk to the live restaurant domain.
+        serverURLString = Self.defaultServerURL
+        UserDefaults.standard.set(Self.defaultServerURL, forKey: Self.serverURLKey)
+        let url = URL(string: Self.defaultServerURL)!
         client = AdminAPIClient(baseURL: url)
 
         if let savedKey = KeychainStore.get(account: Self.rememberKeyAccount), !savedKey.isEmpty {
@@ -92,11 +89,9 @@ final class AdminSession: ObservableObject {
     }
 
     func saveServerURL() {
-        let trimmed = serverURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        serverURLString = trimmed
-        UserDefaults.standard.set(trimmed, forKey: Self.serverURLKey)
-        if let url = URL(string: trimmed) {
+        serverURLString = Self.defaultServerURL
+        UserDefaults.standard.set(Self.defaultServerURL, forKey: Self.serverURLKey)
+        if let url = URL(string: Self.defaultServerURL) {
             client.baseURL = url
         }
     }

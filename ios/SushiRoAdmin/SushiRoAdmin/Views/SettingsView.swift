@@ -12,9 +12,9 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Server") {
-                    Text(session.serverURLString)
+                    Text("https://sushi-ro.com")
                         .foregroundStyle(.secondary)
-                    Text("Change the server URL on the login screen after logout.")
+                    Text("Orders load from the live Sushi-Ro site.")
                         .font(.footnote)
                 }
 

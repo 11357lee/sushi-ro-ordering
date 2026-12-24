@@ -31,7 +31,7 @@ const SINGLE_COLUMN_CATEGORY_SLUGS = new Set([
 
 function itemGridClass(categorySlug?: string | null): string {
   return SINGLE_COLUMN_CATEGORY_SLUGS.has(categorySlug ?? "")
-    ? "grid grid-cols-1 gap-2.5 sm:gap-3"
+    ? "grid grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-2"
     : "grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3";
 }
 

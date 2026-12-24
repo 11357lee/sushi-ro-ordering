@@ -341,7 +341,7 @@ export function TrackingPageClient() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
+    <div className="mx-auto max-w-lg px-4 py-8 sm:py-12 lg:max-w-2xl">
       <h1 className="text-2xl font-bold text-stone-900">Track your order</h1>
       <p className="mt-2 text-sm text-stone-600 sm:text-base">
         {loggedIn

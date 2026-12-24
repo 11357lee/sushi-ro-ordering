@@ -25,7 +25,7 @@ export function BackToMainButton({ onBackToMain }: BackToMainButtonProps) {
     <button
       type="button"
       onClick={onBackToMain}
-      className="fixed bottom-20 left-4 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-md hover:bg-stone-50 sm:bottom-6"
+      className="fixed bottom-[max(5rem,calc(env(safe-area-inset-bottom,0px)+1.25rem))] left-[max(1rem,env(safe-area-inset-left,0px))] z-50 flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-md hover:bg-stone-50 sm:bottom-6"
       aria-label="Back to main page"
       title="Back to main"
     >

@@ -27,7 +27,7 @@ export function BackToTopButton() {
         }
         window.scrollTo({ top: 0, behavior: "smooth" });
       }}
-      className="fixed bottom-20 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-md hover:bg-stone-50 sm:bottom-6"
+      className="fixed bottom-[max(5rem,calc(env(safe-area-inset-bottom,0px)+1.25rem))] right-[max(1rem,env(safe-area-inset-right,0px))] z-50 flex h-11 w-11 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-md hover:bg-stone-50 sm:bottom-6"
       aria-label="Back to top"
     >
       <svg

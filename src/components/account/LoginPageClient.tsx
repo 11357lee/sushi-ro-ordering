@@ -118,7 +118,7 @@ export function LoginPageClient() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
+    <div className="mx-auto max-w-md px-4 py-12 lg:max-w-lg">
       <h1 className="text-2xl font-bold text-stone-900">Login</h1>
       {loggedIn && customer ? (
         <div className="mt-6 space-y-4">

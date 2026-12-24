@@ -74,7 +74,7 @@ function OrderCard({
             )}
           {order.status === "missed" && (
             <p className="mt-2 rounded-lg bg-orange-50 px-2.5 py-2 text-sm text-orange-800">
-              Not accepted in time — you can reorder from the confirmation page or below.
+              Seems like they missed the order. You can try order again.
             </p>
           )}
         </div>

@@ -216,9 +216,11 @@ export async function fetchOrdersByPhone(phone: string): Promise<Order[]> {
     .eq("admin_dismissed", false)
     .order("created_at", { ascending: false });
 
-  return (data ?? [])
+  const orders = (data ?? [])
     .map((order) => mapOrder(order as Record<string, unknown>))
     .filter((order) => isOrderFromToday(order.created_at));
+
+  return Promise.all(orders.map((order) => expireOrderIfNeeded(order)));
 }
 
 export async function fetchCustomerOrders(customerId: string): Promise<Order[]> {
@@ -234,7 +236,8 @@ export async function fetchCustomerOrders(customerId: string): Promise<Order[]> 
     .order("created_at", { ascending: false })
     .limit(50);
 
-  return (data ?? []).map((order) => mapOrder(order as Record<string, unknown>));
+  const orders = (data ?? []).map((order) => mapOrder(order as Record<string, unknown>));
+  return Promise.all(orders.map((order) => expireOrderIfNeeded(order)));
 }
 
 export async function fetchAdminOrders(): Promise<Order[]> {

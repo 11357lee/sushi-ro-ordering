@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addMinutes, setHours, setMinutes, setSeconds } from "date-fns";
+import { addMinutes } from "date-fns";
 import {
   dismissAllDemoOrders,
   getDemoOrder,
@@ -16,6 +16,7 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAdminOrders } from "@/lib/data/queries";
 import { isPastAcceptWindow, MISS_STATUS_REASON } from "@/lib/order-accept-window";
+import { closingTimeToday } from "@/lib/utils";
 import type { OrderStatus } from "@/types";
 
 function normalizeAdminKey(value: string | null | undefined): string {
@@ -26,12 +27,6 @@ function verifyAdmin(request: Request): boolean {
   const key = normalizeAdminKey(request.headers.get("x-admin-key"));
   const expected = normalizeAdminKey(process.env.ADMIN_API_KEY);
   return Boolean(expected) && key === expected;
-}
-
-function closingTimeToday(closingTime = "21:00:00"): Date {
-  const now = new Date();
-  const [h, m] = closingTime.split(":").map(Number);
-  return setSeconds(setMinutes(setHours(now, h), m), 0);
 }
 
 export async function GET(request: Request) {
@@ -88,6 +83,8 @@ export async function PATCH(request: Request) {
       pauseUntil = addMinutes(now, 120).toISOString();
     } else if (pauseDuration === "clear") {
       pauseUntil = null;
+    } else {
+      return NextResponse.json({ error: "Invalid pause duration" }, { status: 400 });
     }
 
     if (isDemoMode()) {
@@ -96,10 +93,14 @@ export async function PATCH(request: Request) {
     }
 
     const supabase = createAdminClient();
-    await supabase
+    const { error } = await supabase
       .from("restaurant_settings")
       .update({ pause_until: pauseUntil })
       .neq("id", "00000000-0000-0000-0000-000000000000");
+
+    if (error) {
+      return NextResponse.json({ error: "Could not update pause." }, { status: 500 });
+    }
 
     return NextResponse.json({ pauseUntil });
   }

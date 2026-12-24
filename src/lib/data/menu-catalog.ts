@@ -73,15 +73,15 @@ export const CATALOG_CATEGORIES: Category[] = [
     name: "Appetizer",
     slug: "appetizer",
     sort_order: 3,
-    description: "Starters and soups to enjoy before or with your meal.",
+    description: "Starters to enjoy before or with your meal.",
   },
   {
     id: CAT.salad,
     section_id: SECTION_MENU,
-    name: "Salad",
+    name: "Soup/Salad",
     slug: "salad",
     sort_order: 4,
-    description: "Fresh salads to enjoy before or with your meal.",
+    description: "Soup and salads to enjoy before or with your meal.",
   },
   {
     id: CAT.traditional,
@@ -314,7 +314,6 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     is_available: true,
     has_roll_options: false,
     sort_order: 9,
-    labels: withLabels(undefined, LABEL.raw),
   },
   {
     id: "a1000001-0000-0000-0000-00000000001e",
@@ -528,17 +527,6 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
 
   // ── Regular: Appetizer ────────────────────────────────────────────────────
   {
-    id: "a1000001-0000-0000-0000-00000000000b",
-    category_id: CAT.appetizer,
-    name: "MISO SOUP",
-    description: "Seaweed, tofu and green onion. Spicy available +$1",
-    price: 3,
-    is_available: true,
-    has_roll_options: false,
-    sort_order: 1,
-    labels: withLabels(undefined, LABEL.vegetarian),
-  },
-  {
     id: "a1000001-0000-0000-0000-000000000034",
     category_id: CAT.appetizer,
     name: "GARI SALMON",
@@ -706,17 +694,17 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     sort_order: 17,
   },
 
-  // ── Regular: Salad ─────────────────────────────────────────────────────────
+  // ── Regular: Soup/Salad ────────────────────────────────────────────────────
   {
-    id: "a1000001-0000-0000-0000-000000000030",
+    id: "a1000001-0000-0000-0000-00000000000b",
     category_id: CAT.salad,
-    name: "TUNA AVOCADO SALAD",
-    description: "White tuna and avocado with sweet soy sauce and fried garlic",
-    price: 14,
+    name: "MISO SOUP",
+    description: "Seaweed, tofu and green onion. Spicy available +$1",
+    price: 3,
     is_available: true,
     has_roll_options: false,
     sort_order: 1,
-    labels: withLabels(undefined, LABEL.raw),
+    labels: withLabels(undefined, LABEL.vegetarian),
   },
   {
     id: "a1000001-0000-0000-0000-000000000031",
@@ -761,6 +749,17 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     has_roll_options: false,
     sort_order: 5,
     labels: withLabels(undefined, LABEL.vegetarian),
+  },
+  {
+    id: "a1000001-0000-0000-0000-000000000030",
+    category_id: CAT.salad,
+    name: "TUNA AVOCADO SALAD",
+    description: "White tuna and avocado with sweet soy sauce and fried garlic",
+    price: 14,
+    is_available: true,
+    has_roll_options: false,
+    sort_order: 6,
+    labels: withLabels(undefined, LABEL.raw),
   },
 
   // ── Regular: Sushi Pizza (merged into Sushi Pizza/Bento Box) ───────────────
@@ -1357,7 +1356,6 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     is_available: true,
     has_roll_options: false,
     sort_order: 9,
-    labels: withLabels(undefined, LABEL.raw),
   },
   {
     id: "a2000001-0000-0000-0000-000000000010",
@@ -1428,6 +1426,16 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     labels: withLabels(undefined, LABEL.raw),
   },
   {
+    id: "a2000001-0000-0000-0000-000000000036",
+    category_id: CAT.gfTraditional,
+    name: "CALIFORNIA (GF)",
+    description: "6 pcs — Cucumber, avocado, gluten free crab meat, fish roe",
+    price: 8.5,
+    is_available: true,
+    has_roll_options: true,
+    sort_order: 3,
+  },
+  {
     id: "a2000001-0000-0000-0000-000000000017",
     category_id: CAT.gfTraditional,
     name: "BBQ MAKI (GF)",
@@ -1435,7 +1443,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 9,
     is_available: true,
     has_roll_options: true,
-    sort_order: 3,
+    sort_order: 4,
   },
   {
     id: "a2000001-0000-0000-0000-000000000018",
@@ -1445,7 +1453,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 9,
     is_available: true,
     has_roll_options: true,
-    sort_order: 4,
+    sort_order: 5,
     labels: withLabels(undefined, LABEL.raw),
   },
   {
@@ -1456,7 +1464,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 8.5,
     is_available: true,
     has_roll_options: true,
-    sort_order: 5,
+    sort_order: 6,
     labels: withLabels(undefined, LABEL.raw),
   },
   {
@@ -1467,7 +1475,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 9.5,
     is_available: true,
     has_roll_options: true,
-    sort_order: 6,
+    sort_order: 7,
     labels: withLabels([{ id: "l3", name: "Cheese", slug: "cheese" }], LABEL.raw),
   },
   {
@@ -1478,7 +1486,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 14,
     is_available: true,
     has_roll_options: true,
-    sort_order: 7,
+    sort_order: 8,
   },
   {
     id: "a2000001-0000-0000-0000-000000000002",
@@ -1488,7 +1496,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 0,
     is_available: true,
     has_roll_options: false,
-    sort_order: 8,
+    sort_order: 9,
     labels: withLabels(undefined, LABEL.raw),
   },
   {
@@ -1499,7 +1507,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 9.5,
     is_available: false,
     has_roll_options: true,
-    sort_order: 9,
+    sort_order: 10,
   },
   {
     id: "a2000001-0000-0000-0000-000000000031",
@@ -1509,7 +1517,7 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     price: 9.5,
     is_available: false,
     has_roll_options: true,
-    sort_order: 10,
+    sort_order: 11,
   },
 
   // ── GF: Vegetable Roll ────────────────────────────────────────────────────
@@ -1707,12 +1715,12 @@ export const CATALOG_ITEMS: CatalogMenuItem[] = [
     id: "a2000001-0000-0000-0000-00000000002a",
     category_id: CAT.gfFusion,
     name: "GALAXY (GF)",
-    description: "8 pcs — Cucumber, cream cheese. Topped with smoked salmon, mayo, fried ginger, green onion",
+    description: "8 pcs — Cucumber, cream cheese. Topped with smoked salmon, gluten free crab meat, mayo, fried ginger, green onion",
     price: 16,
     is_available: true,
     has_roll_options: true,
     sort_order: 5,
-    labels: withLabels([{ id: "l3", name: "Cheese", slug: "cheese" }], LABEL.raw),
+    labels: [{ id: "l3", name: "Cheese", slug: "cheese" }],
   },
   {
     id: "a2000001-0000-0000-0000-00000000002b",

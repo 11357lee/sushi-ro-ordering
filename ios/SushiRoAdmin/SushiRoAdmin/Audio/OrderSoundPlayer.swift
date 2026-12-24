@@ -29,6 +29,13 @@ final class OrderSoundPlayer {
         playPendingClip(kind: kind, looping: true)
     }
 
+    /// Starts the pending loop only when it is not already running.
+    func ensurePendingLoop(kind: String) {
+        guard mode != .pending else { return }
+        guard mode != .cancel else { return }
+        playNewOrder(kind: kind)
+    }
+
     func playCancel() {
         stop()
         mode = .cancel
@@ -47,6 +54,12 @@ final class OrderSoundPlayer {
                 audio.currentTime = 0
                 audio.play()
                 self?.player = audio
+                self?.loopTimer = Timer.scheduledTimer(withTimeInterval: 1.8, repeats: false) { [weak self] _ in
+                    Task { @MainActor in
+                        guard self?.mode == .cancel else { return }
+                        self?.mode = .idle
+                    }
+                }
             }
         }
     }

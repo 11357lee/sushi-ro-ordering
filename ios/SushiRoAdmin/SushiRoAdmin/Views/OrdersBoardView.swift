@@ -7,6 +7,14 @@ struct OrdersBoardView: View {
 
     private let waitingOptions = [15, 30, 60, 120]
 
+    private var serviceStatusColor: Color {
+        switch session.serviceStatusLabel {
+        case "Paused": return .orange
+        case "Open": return .green
+        default: return .red
+        }
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -21,15 +29,25 @@ struct OrdersBoardView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    ScrollView {
-                        LazyVStack(spacing: 12) {
-                            ForEach(session.orders) { order in
-                                OrderCardView(order: order, now: session.now) {
-                                    session.selectedOrderId = order.id
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(spacing: 12) {
+                                Color.clear
+                                    .frame(height: 0)
+                                    .id("board-top")
+                                ForEach(session.orders) { order in
+                                    OrderCardView(order: order, now: session.now) {
+                                        session.selectedOrderId = order.id
+                                    }
                                 }
                             }
+                            .padding(16)
                         }
-                        .padding(16)
+                        .onChange(of: session.boardScrollToken) { _ in
+                            withAnimation {
+                                proxy.scrollTo("board-top", anchor: .top)
+                            }
+                        }
                     }
                 }
             }
@@ -51,21 +69,28 @@ struct OrdersBoardView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Sold out items") { showSoldOut = true }
-                        Button("Settings") { showSettings = true }
-                        Button("Clear orders") {
-                            Task { await session.dismissAllOrders() }
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Menu {
+                            Button("Sold out items") { showSoldOut = true }
+                            Button("Settings") { showSettings = true }
+                            Button("Clear orders") {
+                                Task { await session.dismissAllOrders() }
+                            }
+                            Divider()
+                            Button("Logout", role: .destructive) { session.logout() }
+                        } label: {
+                            Text("More")
+                                .font(.body.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 32)
                         }
-                        Divider()
-                        Button("Logout", role: .destructive) { session.logout() }
-                    } label: {
-                        Text("More")
-                            .font(.body.weight(.semibold))
+                        .accessibilityLabel("More options")
+                        Text(session.serviceStatusLabel)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(serviceStatusColor)
                             .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
+                            .accessibilityLabel("Restaurant \(session.serviceStatusLabel)")
                     }
-                    .accessibilityLabel("More options")
                 }
             }
             .modifier(HideIPadSidebarToggle())
@@ -187,6 +212,16 @@ struct OrderPopupOverlay: View {
                 .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0).onChanged { _ in
+                    session.notePopupActivity()
+                }
+            )
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    session.notePopupActivity()
+                }
+            )
         }
     }
 }
@@ -238,7 +273,7 @@ struct OrderCardView: View {
                         }
                     }
 
-                    FlexibleChipWrap(items: order.extras)
+                    FlexibleChipWrap(items: order.extras, compact: true)
                 }
 
                 Spacer(minLength: 8)
@@ -302,19 +337,17 @@ struct OrderCardView: View {
 
 struct FlexibleChipWrap: View {
     let items: [String]
+    var compact: Bool = false
 
     var body: some View {
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 110), spacing: 8, alignment: .leading)],
-            alignment: .leading,
-            spacing: 8
-        ) {
+        HStack(spacing: compact ? 6 : 8) {
             ForEach(items, id: \.self) { item in
-                // Plain text only — no icons.
                 Text(item)
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, compact ? 8 : 10)
+                    .padding(.vertical, compact ? 4 : 6)
                     .background(AdminColors.chipFill)
                     .foregroundStyle(AdminColors.chipText)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))

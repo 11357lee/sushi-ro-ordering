@@ -11,6 +11,7 @@ import {
   formatPrice,
   formatSpecialClosureLabel,
   isPauseActive,
+  isOrderingDisabled,
   isRestaurantOpen,
   isWithinBusinessHours,
   normalizeSpecialClosedPeriods,
@@ -266,7 +267,7 @@ function PopupPendingActions({
   );
 }
 
-function OrderExtras({ order }: { order: Order }) {
+function OrderExtras({ order, compact = false }: { order: Order; compact?: boolean }) {
   const extras: string[] = [];
   extras.push(order.cutlery ? `Cutlery x${order.cutlery_quantity}` : "No cutlery");
   if (order.extra_wasabi) extras.push("Extra wasabi");
@@ -279,9 +280,14 @@ function OrderExtras({ order }: { order: Order }) {
   if (!extras.length) return null;
 
   return (
-    <ul className="flex flex-wrap gap-1.5 text-base">
+    <ul className={`flex flex-nowrap ${compact ? "gap-1 text-xs" : "gap-1.5 text-sm"}`}>
       {extras.map((line) => (
-        <li key={line} className="rounded-lg bg-stone-100 px-2.5 py-1.5 font-medium text-stone-700">
+        <li
+          key={line}
+          className={`whitespace-nowrap rounded-lg bg-stone-100 font-medium text-stone-700 ${
+            compact ? "px-2 py-0.5" : "px-2.5 py-1.5"
+          }`}
+        >
           {line}
         </li>
       ))}
@@ -305,7 +311,7 @@ function OrderItems({
   menuItemsById,
 }: {
   order: Order;
-  menuItemsById: Map<string, { categorySlug: string }>;
+  menuItemsById: Map<string, { categorySlug: string; categorySort?: number }>;
 }) {
   const items = sortOrderItemsForAdmin(order.order_items ?? [], menuItemsById);
   const rows = items.map((item, index) => {
@@ -796,11 +802,14 @@ export function AdminPageClient() {
   }, [menu]);
 
   const menuItemsById = useMemo(() => {
-    const map = new Map<string, { categorySlug: string }>();
+    const map = new Map<string, { categorySlug: string; categorySort?: number }>();
     if (!menu) return map;
     for (const item of menu.items) {
       const category = menu.categories.find((c) => c.id === item.category_id);
-      map.set(item.id, { categorySlug: category?.slug ?? "other" });
+      map.set(item.id, {
+        categorySlug: category?.slug ?? "other",
+        categorySort: category?.sort_order,
+      });
     }
     return map;
   }, [menu]);
@@ -1142,7 +1151,7 @@ export function AdminPageClient() {
                     ? "Service paused"
                     : testMode
                       ? "Test mode on"
-                      : restaurantOpen
+                      : restaurantOpen && !isOrderingDisabled()
                         ? "Open (business hours)"
                         : "Closed (business hours)"}
                 </p>
@@ -1235,7 +1244,7 @@ export function AdminPageClient() {
                       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-400">
                         Extras
                       </p>
-                      <OrderExtras order={order} />
+                      <OrderExtras order={order} compact />
                     </div>
                   </>
                 );
@@ -1412,7 +1421,7 @@ export function AdminPageClient() {
                     </button>
                   </div>
                   <div className="mt-2">
-                    <OrderExtras order={itemsPopupOrder} />
+                    <OrderExtras order={itemsPopupOrder} compact />
                   </div>
                 </div>
 

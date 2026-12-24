@@ -11,13 +11,13 @@ interface SectionTabsProps {
 
 export function SectionTabs({ sections, activeSection, onChange }: SectionTabsProps) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 pb-2">
+    <div className="mx-auto flex max-w-6xl flex-wrap gap-1 px-3 pb-1 sm:px-4">
       {sections.map((section) => (
         <button
           key={section.id}
           type="button"
           onClick={() => onChange(section.slug)}
-          className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:px-5 sm:py-2.5 ${
+          className={`rounded-full px-3 py-1 text-sm font-semibold transition-colors sm:px-3.5 ${
             activeSection === section.slug
               ? section.slug === "gluten-free"
                 ? "bg-purple-700 text-white"
@@ -54,19 +54,20 @@ export function CategoryNav({
 
   return (
     <div
-      className={`sticky top-[57px] z-40 border-b ${
+      className={`sticky z-40 border-b ${
         variant === "gluten-free"
           ? "border-purple-200 bg-purple-50/95"
           : "border-stone-200 bg-white"
       }`}
+      style={{ top: "var(--site-header-height, 37px)" }}
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap gap-x-2 gap-y-0.5 px-4 py-1.5">
+      <div className="mx-auto flex max-w-6xl flex-wrap gap-x-0.5 gap-y-0 px-3 py-0.5 sm:px-4">
         {categories.map((cat) => (
           <button
             key={cat.id}
             type="button"
             onClick={() => onChange(activeCategory === cat.slug ? null : cat.slug)}
-            className={`rounded-md px-2.5 py-0.5 text-sm font-medium leading-snug ${
+            className={`rounded px-1.5 py-0.5 text-sm font-medium leading-none ${
               activeCategory === cat.slug ? activeClass : "text-stone-600 hover:bg-stone-100"
             }`}
           >

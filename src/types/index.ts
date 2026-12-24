@@ -113,6 +113,7 @@ export interface CartItem {
   accentColor: string;
   selectedOptions: SelectedOption[];
   specialRequest: string;
+  labels?: Label[];
 }
 
 export interface CartExtras {

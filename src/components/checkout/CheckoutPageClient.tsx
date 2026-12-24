@@ -35,7 +35,7 @@ export function CheckoutPageClient() {
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
-      void fetch("/api/settings")
+      void fetch("/api/settings", { cache: "no-store" })
         .then((res) => res.json())
         .then((data) => {
           if (cancelled) return;
@@ -54,7 +54,7 @@ export function CheckoutPageClient() {
         });
     };
     refresh();
-    const interval = setInterval(refresh, 30000);
+    const interval = setInterval(refresh, 10000);
     return () => {
       cancelled = true;
       clearInterval(interval);

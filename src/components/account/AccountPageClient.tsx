@@ -38,6 +38,7 @@ export function AccountPageClient() {
   const [profileError, setProfileError] = useState("");
   const [profileLoading, setProfileLoading] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
+  const [clearingHistory, setClearingHistory] = useState(false);
 
   useEffect(() => {
     if (!loggedIn || !customer?.id) return;
@@ -140,6 +141,34 @@ export function AccountPageClient() {
     }
   };
 
+  const handleClearAllHistory = async () => {
+    if (!customer?.id) return;
+    const ok = confirm(
+      "Clear all order history? Orders still waiting for pickup will be kept. This cannot be undone."
+    );
+    if (!ok) return;
+
+    setClearingHistory(true);
+    setProfileError("");
+    try {
+      const res = await fetch(`/api/customers/${encodeURIComponent(customer.id)}/history`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not clear history");
+      const ordersRes = await fetch(
+        `/api/customers/orders?customerId=${encodeURIComponent(customer.id)}`
+      );
+      const ordersData = await ordersRes.json();
+      setOrders(ordersData.orders ?? []);
+      setExpandedId(null);
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "Could not clear history");
+    } finally {
+      setClearingHistory(false);
+    }
+  };
+
   const handleDeleteOrder = async (orderId: string) => {
     if (!customer?.id) return;
     const ok = confirm("Delete this order from your history? This cannot be undone.");
@@ -195,6 +224,20 @@ export function AccountPageClient() {
           Sign out
         </button>
       </div>
+
+      {orders.length > 0 && (
+        <button
+          type="button"
+          onClick={() => void handleClearAllHistory()}
+          disabled={clearingHistory}
+          className="mt-4 rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+        >
+          {clearingHistory ? "Clearing..." : "Clear all history"}
+        </button>
+      )}
+      {profileError && !editingProfile && (
+        <p className="mt-3 text-sm text-red-600">{profileError}</p>
+      )}
 
       <button
         type="button"

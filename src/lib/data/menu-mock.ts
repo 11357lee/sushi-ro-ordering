@@ -42,9 +42,9 @@ const OPTIONS: MenuOption[] = [
   { id: "33333333-3333-3333-3333-333333333502", name: "Beef Teriyaki", price_modifier: 18, sort_order: 21 },
   { id: "33333333-3333-3333-3333-333333333503", name: "Salmon Teriyaki", price_modifier: 17.5, sort_order: 22 },
   { id: "33333333-3333-3333-3333-333333333504", name: "Shrimp Teriyaki", price_modifier: 18, sort_order: 23 },
-  { id: "33333333-3333-3333-3333-333333333505", name: "Chicken cutlet with spicy sauce", price_modifier: 17, sort_order: 24 },
-  { id: "33333333-3333-3333-3333-333333333506", name: "Pork cutlet with spicy sauce", price_modifier: 17, sort_order: 25 },
-  { id: "33333333-3333-3333-3333-333333333507", name: "Fish Cutlet with spicy sauce", price_modifier: 17.5, sort_order: 26 },
+  { id: "33333333-3333-3333-3333-333333333505", name: "Chicken cutlet", price_modifier: 17, sort_order: 24 },
+  { id: "33333333-3333-3333-3333-333333333506", name: "Pork cutlet", price_modifier: 17, sort_order: 25 },
+  { id: "33333333-3333-3333-3333-333333333507", name: "Fish cutlet", price_modifier: 17.5, sort_order: 26 },
   { id: "33333333-3333-3333-3333-333333333508", name: "Unagi", price_modifier: 18.5, sort_order: 27 },
   { id: "33333333-3333-3333-3333-333333333509", name: "Grilled Mackerel", price_modifier: 19, sort_order: 28 },
   { id: "33333333-3333-3333-3333-333333333601", name: "Maki (3 California and 3 BBQ Salmon)", price_modifier: 0, sort_order: 30 },
@@ -314,7 +314,12 @@ function optionsForItem(item: MenuItem): MenuOption[] {
   if (!item.has_roll_options || INARI_ITEM_IDS.has(item.id)) return [];
 
   const rollOptionIds = [SOY_SHEET_OPTION_ID];
-  if (item.id === "a1000001-0000-0000-0000-00000000000d") rollOptionIds.unshift(DEEP_FRIED_OPTION_ID);
+  if (
+    item.id === "a1000001-0000-0000-0000-00000000000d" ||
+    item.id === "a2000001-0000-0000-0000-000000000036"
+  ) {
+    rollOptionIds.unshift(DEEP_FRIED_OPTION_ID);
+  }
   return optionsByIds(rollOptionIds);
 }
 

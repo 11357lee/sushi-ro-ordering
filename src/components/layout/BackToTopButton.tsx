@@ -19,7 +19,14 @@ export function BackToTopButton() {
   return (
     <button
       type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      onClick={() => {
+        const search = document.getElementById("menu-search");
+        if (search) {
+          search.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
       className="fixed bottom-20 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-md hover:bg-stone-50 sm:bottom-6"
       aria-label="Back to top"
     >

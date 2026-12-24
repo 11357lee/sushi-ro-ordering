@@ -34,6 +34,9 @@ struct SettingsView: View {
                     Text("Temporarily stop new customer orders.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Text(pauseStatusText)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(session.isPauseActive && !session.testMode ? Color.orange : Color.secondary)
                     ForEach(
                         [
                             ("rest_of_day", "Rest of day"),
@@ -50,6 +53,7 @@ struct SettingsView: View {
                             Text(label)
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
+                        .buttonStyle(.borderless)
                     }
                 }
 
@@ -113,5 +117,15 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var pauseStatusText: String {
+        if session.testMode {
+            return "Test mode is on, so pause does not block test orders."
+        }
+        if session.isPauseActive {
+            return "Paused until \(AdminFormat.dateTime(session.pauseUntil))"
+        }
+        return session.serviceStatusLabel == "Open" ? "Service is open." : "Restaurant is closed."
     }
 }

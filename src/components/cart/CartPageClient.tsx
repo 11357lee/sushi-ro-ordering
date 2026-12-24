@@ -4,15 +4,21 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ORDERING_DISABLED_START, TAX_RATE } from "@/lib/constants";
 import { toggleCondimentExtra, useCartStore } from "@/lib/cart-store";
+import { LABEL_COLORS } from "@/types";
+import type { Label, MenuData } from "@/types";
 import {
   calcLineTotal,
   formatPrice,
   generateBusinessPickupSlots,
+  getWaitingTimeText,
   isPauseActive,
   isRestaurantOpen,
   toCustomerItemName,
   toDisplayName,
 } from "@/lib/utils";
+
+const ITEM_LABEL_CLASS =
+  "ml-0.5 inline-block whitespace-nowrap rounded-full px-1 py-0.5 align-middle text-[10px] font-medium leading-none";
 
 export function CartPageClient() {
   const {
@@ -34,38 +40,71 @@ export function CartPageClient() {
   const [canAsap, setCanAsap] = useState(true);
   const [orderingDisabled, setOrderingDisabled] = useState(false);
   const [pickupNotice, setPickupNotice] = useState("");
+  const [waitingMinutes, setWaitingMinutes] = useState<number | null>(null);
+  const [labelsByItemId, setLabelsByItemId] = useState<Record<string, Label[]>>({});
 
   useEffect(() => {
-    fetch("/api/settings")
-      .then((r) => r.json())
-      .then((data) => {
-        const settings = data.settings;
-        const testMode = Boolean(settings?.test_mode);
-        const openNow = settings ? isRestaurantOpen(settings) : true;
-        const paused = isPauseActive(settings?.pause_until);
-        const disabledNow = Boolean(data.orderingDisabled) && !testMode;
-        // Same-day pickup only (even in test mode).
-        const nextSlots = generateBusinessPickupSlots({
-          closingTime: ORDERING_DISABLED_START,
-          days: 1,
+    let cancelled = false;
+
+    const refresh = () => {
+      fetch("/api/settings", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => {
+          if (cancelled) return;
+          const settings = data.settings;
+          const testMode = Boolean(settings?.test_mode);
+          const openNow = settings ? isRestaurantOpen(settings) : true;
+          const paused = isPauseActive(settings?.pause_until);
+          const disabledNow = Boolean(data.orderingDisabled) && !testMode;
+          // Same-day pickup only (even in test mode).
+          const nextSlots = generateBusinessPickupSlots({
+            closingTime: ORDERING_DISABLED_START,
+            days: 1,
+          });
+          setPickupSlots(nextSlots);
+          setOrderingDisabled(disabledNow);
+          setCanAsap(openNow && !paused);
+          if (data.waitingTime?.minutes != null) {
+            setWaitingMinutes(Number(data.waitingTime.minutes));
+          }
+          setPickupNotice(
+            disabledNow
+              ? "Online ordering is closed from 8:45 PM to 6:00 AM. Please order again after 6:00 AM."
+              : openNow && !paused
+              ? ""
+              : "ASAP is unavailable while service is paused or outside business hours. Please choose Later."
+          );
+          if ((!openNow || paused) && pickupType === "asap" && nextSlots[0]) {
+            setPickup("scheduled", nextSlots[0].value);
+          } else if (pickupType === "scheduled" && !nextSlots.length) {
+            setPickup("asap", null);
+          }
+        })
+        .catch(() => {
+          /* ignore */
         });
-        setPickupSlots(nextSlots);
-        setOrderingDisabled(disabledNow);
-        setCanAsap(openNow && !paused);
-        setPickupNotice(
-          disabledNow
-            ? "Online ordering is closed from 8:45 PM to 6:00 AM. Please order again after 6:00 AM."
-            : openNow && !paused
-            ? ""
-            : "ASAP is unavailable while service is paused or outside business hours. Please choose Later."
-        );
-        if ((!openNow || paused) && pickupType === "asap" && nextSlots[0]) {
-          setPickup("scheduled", nextSlots[0].value);
-        } else if (pickupType === "scheduled" && !nextSlots.length) {
-          setPickup("asap", null);
-        }
-      });
+    };
+
+    refresh();
+    const interval = setInterval(refresh, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [pickupType, setPickup]);
+
+  useEffect(() => {
+    fetch("/api/menu")
+      .then((r) => r.json())
+      .then((menu: MenuData) => {
+        const next: Record<string, Label[]> = {};
+        for (const item of menu.items ?? []) {
+          next[item.id] = item.labels ?? [];
+        }
+        setLabelsByItemId(next);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const handleCondiment = (
     key:
@@ -81,12 +120,12 @@ export function CartPageClient() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+      <div className="mx-auto max-w-2xl px-4 py-12 text-center">
         <h1 className="text-2xl font-bold text-stone-900">Your cart is empty</h1>
         <p className="mt-2 text-stone-600">Add some delicious sushi to get started.</p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-lg bg-stone-900 px-6 py-3 font-semibold text-white hover:bg-stone-800"
+          className="mt-5 inline-block rounded-lg bg-stone-900 px-5 py-2.5 font-semibold text-white hover:bg-stone-800"
         >
           Browse menu
         </Link>
@@ -101,10 +140,10 @@ export function CartPageClient() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-stone-900">Your cart</h1>
-        <div className="flex items-center gap-4">
+        <h1 className="text-xl font-bold text-stone-900 sm:text-2xl">Your cart</h1>
+        <div className="flex items-center gap-3">
           <Link href="/" className="text-sm font-medium text-teal-700 hover:text-teal-800">
             Order more
           </Link>
@@ -118,58 +157,71 @@ export function CartPageClient() {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
           const isGF = item.sectionSlug === "gluten-free";
+          const labels = item.labels?.length ? item.labels : labelsByItemId[item.menuItemId] ?? [];
           return (
             <div
               key={item.cartId}
-              className={`rounded-xl border p-4 ${
+              className={`rounded-lg border px-2.5 py-2 ${
                 isGF ? "border-purple-300 bg-purple-50/50" : "border-stone-200 bg-white"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-semibold text-stone-900">{toCustomerItemName(item.name)}</h3>
-                  {isGF && (
-                    <span className="text-xs font-medium text-purple-800">Gluten free</span>
-                  )}
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold leading-snug text-stone-900">
+                    <span>{toCustomerItemName(item.name)}</span>
+                    {labels.map((label) => (
+                      <span
+                        key={label.id}
+                        className={`${ITEM_LABEL_CLASS} ${LABEL_COLORS[label.slug] ?? "bg-stone-100 text-stone-700"}`}
+                      >
+                        {label.name}
+                      </span>
+                    ))}
+                    {isGF && (
+                      <span className="ml-0.5 whitespace-nowrap text-[11px] font-medium text-purple-800">
+                        Gluten free
+                      </span>
+                    )}
+                  </h3>
                   {item.selectedOptions.length > 0 && (
-                    <p className="mt-1 text-sm text-stone-600">
+                    <p className="mt-0.5 text-xs text-stone-600">
                       {item.selectedOptions.map((o) => toDisplayName(o.name)).join(", ")}
                     </p>
                   )}
                   {item.specialRequest && (
-                    <p className="mt-1 text-sm italic text-stone-500">{item.specialRequest}</p>
+                    <p className="mt-0.5 text-xs italic text-stone-500">{item.specialRequest}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => removeItem(item.cartId)}
-                  className="text-sm text-red-600 hover:text-red-700"
+                  className="shrink-0 text-xs text-red-600 hover:text-red-700"
                 >
                   Remove
                 </button>
               </div>
-              <div className="mt-3 flex items-center justify-between">
-                <div className="flex items-center rounded-lg border border-stone-200">
+              <div className="mt-1.5 flex items-center justify-between">
+                <div className="flex items-center rounded-md border border-stone-200">
                   <button
                     type="button"
                     onClick={() => updateQuantity(item.cartId, item.quantity - 1)}
-                    className="px-3 py-1.5 text-stone-600"
+                    className="px-2 py-1 text-sm text-stone-600"
                   >
                     −
                   </button>
-                  <span className="min-w-[2rem] text-center text-sm">{item.quantity}</span>
+                  <span className="min-w-[1.5rem] text-center text-xs">{item.quantity}</span>
                   <button
                     type="button"
                     onClick={() => updateQuantity(item.cartId, item.quantity + 1)}
-                    className="px-3 py-1.5 text-stone-600"
+                    className="px-2 py-1 text-sm text-stone-600"
                   >
                     +
                   </button>
                 </div>
-                <span className="font-semibold">
+                <span className="text-sm font-semibold">
                   {formatPrice(calcLineTotal(item.price, item.quantity, item.selectedOptions))}
                 </span>
               </div>
@@ -178,14 +230,19 @@ export function CartPageClient() {
         })}
       </div>
 
-      <section className="mt-6 rounded-xl border border-stone-200 bg-white p-4">
-        <h2 className="font-semibold text-stone-900">Pickup time</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
+      <section className="mt-3 rounded-lg border border-stone-200 bg-white px-3 py-2.5">
+        <h2 className="text-sm font-semibold text-stone-900">Pickup time</h2>
+        {waitingMinutes != null && (
+          <p className="mt-1 text-xs font-medium text-teal-800">
+            {getWaitingTimeText(waitingMinutes)}
+          </p>
+        )}
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setPickup("asap", null)}
             disabled={!canAsap}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
               pickupType === "asap"
                 ? "bg-stone-900 text-white"
                 : "bg-stone-100 text-stone-700 hover:bg-stone-200 disabled:cursor-not-allowed disabled:opacity-50"
@@ -199,7 +256,7 @@ export function CartPageClient() {
               setPickup("scheduled", pickupTime ?? pickupSlots[0]?.value ?? null)
             }
             disabled={orderingDisabled || pickupSlots.length === 0}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
               pickupType === "scheduled"
                 ? "bg-stone-900 text-white"
                 : "bg-stone-100 text-stone-700 hover:bg-stone-200 disabled:cursor-not-allowed disabled:opacity-50"
@@ -208,9 +265,9 @@ export function CartPageClient() {
             Later
           </button>
         </div>
-        {pickupNotice && <p className="mt-2 text-sm text-amber-700">{pickupNotice}</p>}
+        {pickupNotice && <p className="mt-1.5 text-xs text-amber-700">{pickupNotice}</p>}
         {!orderingDisabled && pickupSlots.length === 0 && (
-          <p className="mt-2 text-sm text-amber-700">
+          <p className="mt-1.5 text-xs text-amber-700">
             Later pickup is not available for the rest of today.
           </p>
         )}
@@ -218,7 +275,7 @@ export function CartPageClient() {
           <select
             value={pickupTime ?? ""}
             onChange={(e) => setPickup("scheduled", e.target.value)}
-            className="mt-3 w-full rounded-lg border border-stone-200 px-3 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
+            className="mt-2 w-full rounded-md border border-stone-200 px-2.5 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
           >
             {pickupSlots.map((slot) => (
               <option key={slot.value} value={slot.value}>
@@ -229,13 +286,13 @@ export function CartPageClient() {
         )}
       </section>
 
-      <section className="mt-4 rounded-xl border border-stone-200 bg-white p-4">
-        <h2 className="font-semibold text-stone-900">Cutlery</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
+      <section className="mt-2 rounded-lg border border-stone-200 bg-white px-3 py-2.5">
+        <h2 className="text-sm font-semibold text-stone-900">Cutlery</h2>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setExtras({ cutlery: false, cutleryQuantity: 0 })}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
               !extras.cutlery ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700"
             }`}
           >
@@ -246,28 +303,28 @@ export function CartPageClient() {
             onClick={() =>
               setExtras({ cutlery: true, cutleryQuantity: extras.cutleryQuantity || 1 })
             }
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
               extras.cutlery ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700"
             }`}
           >
             Yes cutlery
           </button>
           {extras.cutlery && (
-            <div className="flex items-center rounded-lg border border-stone-200">
+            <div className="flex items-center rounded-md border border-stone-200">
               <button
                 type="button"
                 onClick={() =>
                   setExtras({ cutleryQuantity: Math.max(1, extras.cutleryQuantity - 1) })
                 }
-                className="px-3 py-1.5"
+                className="px-2 py-0.5 text-sm"
               >
                 −
               </button>
-              <span className="px-2 text-sm">{extras.cutleryQuantity}</span>
+              <span className="px-1.5 text-xs">{extras.cutleryQuantity}</span>
               <button
                 type="button"
                 onClick={() => setExtras({ cutleryQuantity: extras.cutleryQuantity + 1 })}
-                className="px-3 py-1.5"
+                className="px-2 py-0.5 text-sm"
               >
                 +
               </button>
@@ -276,16 +333,16 @@ export function CartPageClient() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-stone-200 bg-white p-4">
-        <h2 className="font-semibold text-stone-900">Extras</h2>
-        <div className="mt-3 space-y-3">
+      <section className="mt-2 rounded-lg border border-stone-200 bg-white px-3 py-2.5">
+        <h2 className="text-sm font-semibold text-stone-900">Extras</h2>
+        <div className="mt-1.5 space-y-1.5">
           {condimentRows.map(({ extra, no, label }) => (
-            <div key={label} className="flex flex-wrap items-center gap-2">
-              <span className="w-20 text-sm text-stone-600">{label}</span>
+            <div key={label} className="flex flex-wrap items-center gap-1.5">
+              <span className="w-16 text-xs text-stone-600">{label}</span>
               <button
                 type="button"
                 onClick={() => handleCondiment(extra)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                   extras[extra]
                     ? "bg-teal-600 text-white"
                     : "bg-stone-100 text-stone-700 hover:bg-stone-200"
@@ -296,7 +353,7 @@ export function CartPageClient() {
               <button
                 type="button"
                 onClick={() => handleCondiment(no)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                   extras[no]
                     ? "bg-stone-700 text-white"
                     : "bg-stone-100 text-stone-700 hover:bg-stone-200"
@@ -309,18 +366,18 @@ export function CartPageClient() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-stone-200 bg-white p-4">
-        <h2 className="font-semibold text-stone-900">Special instructions</h2>
+      <section className="mt-2 rounded-lg border border-stone-200 bg-white px-3 py-2.5">
+        <h2 className="text-sm font-semibold text-stone-900">Special instructions</h2>
         <textarea
           value={extras.specialInstructions}
           onChange={(e) => setExtras({ specialInstructions: e.target.value })}
           placeholder="Without your instructions, we pack each order’s rolls our usual way. If you want containers separated in a specific way, please let us know."
-          rows={3}
-          className="mt-3 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
+          rows={5}
+          className="mt-1.5 min-h-[7.5rem] w-full resize-y rounded-md border border-stone-200 px-2.5 py-2 text-sm leading-5 focus:border-teal-500 focus:outline-none"
         />
       </section>
 
-      <div className="mt-6 space-y-2 border-t border-stone-200 pt-6 text-sm sm:text-base">
+      <div className="mt-3 space-y-1 border-t border-stone-200 pt-3 text-sm">
         <div className="flex justify-between">
           <span className="text-stone-600">Subtotal</span>
           <span>{formatPrice(subtotal())}</span>
@@ -329,7 +386,7 @@ export function CartPageClient() {
           <span className="text-stone-600">Tax ({Math.round(TAX_RATE * 100)}%)</span>
           <span>{formatPrice(tax())}</span>
         </div>
-        <div className="flex justify-between text-lg font-bold text-stone-900">
+        <div className="flex justify-between text-base font-bold text-stone-900">
           <span>Total</span>
           <span>{formatPrice(total())}</span>
         </div>
@@ -339,21 +396,21 @@ export function CartPageClient() {
         <button
           type="button"
           disabled
-          className="mt-6 block w-full rounded-xl bg-stone-400 py-4 text-center text-lg font-semibold text-white"
+          className="mt-3 block w-full rounded-lg bg-stone-400 py-2.5 text-center text-base font-semibold text-white"
         >
           Ordering unavailable until 6:00 AM
         </button>
       ) : (
         <Link
           href="/checkout"
-          className="mt-6 block w-full rounded-xl bg-stone-900 py-4 text-center text-lg font-semibold text-white hover:bg-stone-800"
+          className="mt-3 block w-full rounded-lg bg-stone-900 py-2.5 text-center text-base font-semibold text-white hover:bg-stone-800"
         >
           Continue to checkout
         </Link>
       )}
       <Link
         href="/"
-        className="mt-3 block w-full rounded-xl border border-stone-300 py-3 text-center text-base font-semibold text-stone-800 hover:bg-stone-50"
+        className="mt-2 block w-full rounded-lg border border-stone-300 py-2 text-center text-sm font-semibold text-stone-800 hover:bg-stone-50"
       >
         Order more
       </Link>

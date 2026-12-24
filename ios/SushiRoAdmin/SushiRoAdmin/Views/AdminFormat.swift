@@ -98,33 +98,43 @@ enum AdminFormat {
     }
 
     private static let bentoMeatNames: Set<String> = [
-        "Chicken Teriyaki",
-        "Beef Teriyaki",
-        "Salmon Teriyaki",
-        "Shrimp Teriyaki",
-        "Chicken cutlet with spicy sauce",
-        "Pork cutlet with spicy sauce",
-        "Fish Cutlet with spicy sauce",
-        "Unagi",
-        "Grilled Mackerel",
+        "chicken teriyaki",
+        "beef teriyaki",
+        "salmon teriyaki",
+        "shrimp teriyaki",
+        "chicken cutlet with spicy sauce",
+        "pork cutlet with spicy sauce",
+        "fish cutlet with spicy sauce",
+        "chicken cutlet",
+        "pork cutlet",
+        "fish cutlet",
+        "unagi",
+        "grilled mackerel",
     ]
 
     private static let bentoSideNames: Set<String> = [
-        "Maki (3 California and 3 BBQ Salmon)",
-        "Tempura (3 vegetables and 1 Shrimp)",
-        "Vegetable Gyoza",
-        "Vegetable Spring Roll",
-        "Maki (6 cucumber-avocado)",
-        "Vegetable Tempura",
+        "maki (3 california and 3 bbq salmon)",
+        "tempura (3 vegetables and 1 shrimp)",
+        "vegetable gyoza",
+        "vegetable spring roll",
+        "maki (6 cucumber-avocado)",
+        "vegetable tempura",
     ]
+
+    private static func optionNameKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
 
     /// Bento Box + Chicken cutlet + Maki → ("Chicken Cutlet Bento Box", "Maki")
     static func orderItemParts(name: String, options: [AdminSelectedOption]) -> (title: String, optionSummary: String) {
         let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
         if normalized == "bento box" {
-            let meat = options.first { bentoMeatNames.contains($0.name) }
-            let side = options.first { bentoSideNames.contains($0.name) }
+            let meat = options.first {
+                let key = optionNameKey($0.name)
+                return bentoMeatNames.contains(key) || key.contains("cutlet")
+            }
+            let side = options.first { bentoSideNames.contains(optionNameKey($0.name)) }
             let rest = options.filter { $0.name != meat?.name && $0.name != side?.name }
             let meatLabel = meat.map { optionLabel($0.name) } ?? ""
             let title = meatLabel.isEmpty ? menuItemName(name) : "\(meatLabel) Bento Box"
@@ -136,7 +146,7 @@ enum AdminFormat {
         }
 
         if normalized.contains("veggie bento") {
-            let side = options.first { bentoSideNames.contains($0.name) }
+            let side = options.first { bentoSideNames.contains(optionNameKey($0.name)) }
             let rest = options.filter { $0.name != side?.name }
             let summary = ([side].compactMap { $0 } + rest)
                 .map { optionLabel($0.name) }
@@ -155,6 +165,42 @@ enum AdminFormat {
     static func dayString(_ date: Date) -> String {
         dayKey.string(from: date)
     }
+
+    static func dateTime(_ iso: String?) -> String {
+        guard let iso, let date = ISO8601DateFormatter.parse(iso) else { return "—" }
+        return dateTimeFormatter.string(from: date)
+    }
+
+    static func isWithinBusinessHours(_ now: Date = Date()) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Toronto") ?? .current
+        let weekday = calendar.component(.weekday, from: now)
+        let minutes = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        // Sunday = 1. Sunday opens 12:00; other days 11:30. Close 21:00.
+        let openMinutes = weekday == 1 ? 12 * 60 : 11 * 60 + 30
+        let closeMinutes = 21 * 60
+        return minutes >= openMinutes && minutes < closeMinutes
+    }
+
+    /// Online ordering closes at 8:45 PM and reopens at 6:00 AM Toronto time.
+    static func isOrderingDisabled(_ now: Date = Date()) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Toronto") ?? .current
+        let minutes = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        return minutes >= (20 * 60 + 45) || minutes < (6 * 60)
+    }
+
+    static func isServiceOpenForDisplay(_ now: Date = Date()) -> Bool {
+        isWithinBusinessHours(now) && !isOrderingDisabled(now)
+    }
+
+    private static let dateTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_CA")
+        f.timeZone = TimeZone(identifier: "America/Toronto")
+        f.dateFormat = "MMM d, h:mm a"
+        return f
+    }()
 
     static func parseDay(_ value: String) -> Date? {
         dayKey.date(from: value)
@@ -177,6 +223,8 @@ enum AdminColors {
     static let reviewText = Color(red: 0.35, green: 0.32, blue: 0.28)
     static let chipFill = Color(red: 0.92, green: 0.91, blue: 0.89)
     static let chipText = Color(red: 0.32, green: 0.30, blue: 0.28)
+    /// Distinct option/side color so kitchen can separate extras from item names.
+    static let optionText = Color(red: 0.02, green: 0.42, blue: 0.72)
     static let acceptFill = Color(red: 0.45, green: 0.52, blue: 0.40)
     static let rejectFill = Color(red: 0.50, green: 0.43, blue: 0.38)
 }

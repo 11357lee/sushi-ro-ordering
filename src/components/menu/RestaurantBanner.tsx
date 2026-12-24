@@ -72,24 +72,27 @@ export function RestaurantBanner({
             : "linear-gradient(135deg, #1a1a1a 0%, #374151 100%)",
         }}
       />
-      <div className="relative mx-auto max-w-6xl px-4 py-8 sm:py-10">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Sushi-Ro</h1>
-          <a
-            href={`tel:${RESTAURANT_PHONE_LINK}`}
-            className="text-sm text-stone-200 hover:text-white sm:text-base"
-          >
-            {phone}
-          </a>
+      <div className="relative mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:py-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-8">
+        <div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Sushi-Ro</h1>
+            <a
+              href={`tel:${RESTAURANT_PHONE_LINK}`}
+              className="text-sm text-stone-200 hover:text-white sm:text-base"
+            >
+              {phone}
+            </a>
+          </div>
+          <p className="mt-2 text-sm text-stone-300 sm:text-base">
+            Pickup only · Pay in store
+          </p>
+          <p className="mt-1 text-xs text-stone-400 sm:text-sm">
+            Mon–Sat 11:30am–9pm · Sun 12pm–9pm
+          </p>
         </div>
-        <p className="mt-2 text-sm text-stone-300 sm:text-base">
-          Pickup only · Pay in store
-        </p>
-        <p className="mt-1 text-xs text-stone-400 sm:text-sm">
-          Mon–Sat 11:30am–9pm · Sun 12pm–9pm
-        </p>
+        <div className="lg:pt-1">
         {demoMode && (
-          <div className="mt-3 max-w-3xl rounded-xl bg-sky-500/20 p-3 text-sm text-sky-50 ring-1 ring-sky-300/40">
+          <div className="rounded-xl bg-sky-500/20 p-3 text-sm text-sky-50 ring-1 ring-sky-300/40">
             <p className="font-semibold">Demo menu (not live Supabase)</p>
             <p className="mt-1 text-sky-100/90">
               Local env still has placeholder Supabase keys, so edits in the Supabase dashboard
@@ -99,11 +102,11 @@ export function RestaurantBanner({
           </div>
         )}
         {isVacationClosure(now) && (
-          <div className="mt-4 max-w-3xl rounded-xl bg-red-500/20 p-3 text-sm font-semibold text-red-50 ring-1 ring-red-300/40">
+          <div className={`rounded-xl bg-red-500/20 p-3 text-sm font-semibold text-red-50 ring-1 ring-red-300/40 ${demoMode ? "mt-3" : ""}`}>
             {VACATION_NOTICE_MESSAGE}
           </div>
         )}
-        <div className="mt-4 max-w-3xl rounded-xl bg-amber-500/15 p-3 text-sm text-amber-50 ring-1 ring-amber-300/30">
+        <div className={`rounded-xl bg-amber-500/15 p-3 text-sm text-amber-50 ring-1 ring-amber-300/30 ${demoMode || isVacationClosure(now) ? "mt-3" : ""}`}>
           Please place your order early when possible. For orders over $300 or catering
           requests, call us at least one day in advance. For cancellations, please call{" "}
           <a href={`tel:${RESTAURANT_PHONE_LINK}`} className="font-semibold underline">
@@ -111,7 +114,8 @@ export function RestaurantBanner({
           </a>
           .
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-3">
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:col-span-2">
           {testMode && (
             <span className="inline-flex items-center rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-stone-950 ring-1 ring-amber-200 sm:text-sm">
               Test mode — you can place an order now

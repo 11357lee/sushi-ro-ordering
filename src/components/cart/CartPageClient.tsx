@@ -160,7 +160,8 @@ export function CartPageClient() {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-3 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(19rem,22rem)] lg:items-start lg:gap-6">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {items.map((item) => {
           const isGF = item.sectionSlug === "gluten-free";
           const labels = item.labels?.length ? item.labels : labelsByItemId[item.menuItemId] ?? [];
@@ -233,7 +234,8 @@ export function CartPageClient() {
         })}
       </div>
 
-      <section className="mt-3 rounded-lg border border-stone-200 bg-white px-3 py-2.5">
+      <div className="lg:sticky lg:top-[calc(var(--site-header-height,37px)+1rem)]">
+      <section className="mt-3 rounded-lg border border-stone-200 bg-white px-3 py-2.5 lg:mt-0">
         <h2 className="text-sm font-semibold text-stone-900">Pickup time</h2>
         {waitingMinutes != null && (
           <p className="mt-1 text-xs font-medium text-teal-800">
@@ -419,6 +421,8 @@ export function CartPageClient() {
       >
         Order more
       </Link>
+      </div>
+      </div>
     </div>
   );
 }

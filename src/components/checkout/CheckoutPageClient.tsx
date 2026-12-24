@@ -115,12 +115,14 @@ export function CheckoutPageClient() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-lg px-4 py-6 sm:py-8 lg:max-w-5xl">
       <h1 className="text-2xl font-bold text-stone-900">Checkout</h1>
       <p className="mt-1 text-sm text-stone-600">Pay in store when collecting your order.</p>
 
+      <div className="lg:mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      <div>
       {waitingMinutes != null && (
-        <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
+        <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950 lg:mt-0">
           <p className="font-semibold">Current kitchen wait</p>
           <p className="mt-1 text-base font-bold">{getWaitingTimeText(waitingMinutes)}</p>
           {pickupType === "asap" && (
@@ -165,8 +167,9 @@ export function CheckoutPageClient() {
           </div>
         </div>
       </div>
+      </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5 lg:mt-0">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-stone-700">First name *</label>
@@ -175,7 +178,7 @@ export function CheckoutPageClient() {
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               required
-              className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2.5 focus:border-teal-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2.5 text-base focus:border-teal-500 focus:outline-none"
             />
           </div>
           <div>
@@ -185,7 +188,7 @@ export function CheckoutPageClient() {
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               required
-              className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2.5 focus:border-teal-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2.5 text-base focus:border-teal-500 focus:outline-none"
             />
           </div>
         </div>
@@ -196,7 +199,7 @@ export function CheckoutPageClient() {
             value={phone}
             onChange={setPhone}
             required
-            className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2.5 focus:border-teal-500 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2.5 text-base focus:border-teal-500 focus:outline-none"
           />
         </div>
 
@@ -241,6 +244,7 @@ export function CheckoutPageClient() {
           {loading ? "Sending order..." : "Send order"}
         </button>
       </form>
+      </div>
     </div>
   );
 }

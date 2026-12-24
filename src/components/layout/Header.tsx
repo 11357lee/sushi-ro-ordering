@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ClosingCountdownBanner } from "@/components/layout/ClosingCountdownBanner";
 import { useCartStore } from "@/lib/cart-store";
 import { isLoggedInCustomer, useCustomerStore } from "@/lib/customer-store";
+import { RESTAURANT_PHONE, RESTAURANT_PHONE_LINK } from "@/lib/constants";
 import { formatPrice } from "@/lib/utils";
 
 export function Header() {
@@ -55,15 +56,23 @@ export function Header() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 border-b border-stone-200 bg-white/95 backdrop-blur"
+      className="sticky top-0 z-50 border-b border-stone-200 bg-white/95 pt-[env(safe-area-inset-top,0px)] backdrop-blur"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 min-[360px]:px-3 sm:px-4">
-        <Link
-          href="/"
-          className="shrink-0 whitespace-nowrap text-sm font-bold tracking-tight text-stone-900 min-[360px]:text-base sm:text-lg"
-        >
-          Sushi-Ro
-        </Link>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 min-[360px]:px-3 sm:px-4 sm:py-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            href="/"
+            className="shrink-0 whitespace-nowrap text-sm font-bold tracking-tight text-stone-900 min-[360px]:text-base sm:text-lg"
+          >
+            Sushi-Ro
+          </Link>
+          <a
+            href={`tel:${RESTAURANT_PHONE_LINK}`}
+            className="hidden whitespace-nowrap text-sm text-stone-600 hover:text-stone-900 md:inline"
+          >
+            {RESTAURANT_PHONE}
+          </a>
+        </div>
         <nav className="flex min-w-0 items-center gap-0.5 sm:gap-1.5">
           {loggedIn ? (
             <button

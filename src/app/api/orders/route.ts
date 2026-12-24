@@ -9,6 +9,7 @@ import {
   calcCartSubtotal,
   calcTax,
   calcTotal,
+  getOrderingDisabledMessage,
   isOrderingDisabled,
   isPauseActive,
   isRestaurantOpen,
@@ -39,7 +40,11 @@ export async function POST(request: Request) {
 
     if (isOrderingDisabled(new Date(), settings)) {
       return NextResponse.json(
-        { error: "Online ordering is closed from 8:45 PM to 6:00 AM." },
+        {
+          error:
+            getOrderingDisabledMessage(new Date(), settings) ??
+            "Online ordering is closed right now.",
+        },
         { status: 400 }
       );
     }

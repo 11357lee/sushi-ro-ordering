@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { RestaurantSettings, WaitingTime } from "@/types";
-import { RESTAURANT_PHONE, RESTAURANT_PHONE_LINK } from "@/lib/constants";
+import {
+  RESTAURANT_PHONE,
+  RESTAURANT_PHONE_LINK,
+  VACATION_NOTICE_MESSAGE,
+} from "@/lib/constants";
 import { WAITING_TIME_COLORS, WAITING_TIME_LABELS } from "@/types";
 import {
   getWaitingTimeText,
@@ -10,6 +14,7 @@ import {
   isOrderingDisabled,
   isPauseActive,
   isRestaurantOpen,
+  isVacationClosure,
 } from "@/lib/utils";
 
 interface RestaurantBannerProps {
@@ -91,6 +96,11 @@ export function RestaurantBanner({
               will not show here. Put your real project URL and keys in{" "}
               <code className="rounded bg-black/30 px-1">.env.local</code> and restart the app.
             </p>
+          </div>
+        )}
+        {isVacationClosure(now) && (
+          <div className="mt-4 max-w-3xl rounded-xl bg-red-500/20 p-3 text-sm font-semibold text-red-50 ring-1 ring-red-300/40">
+            {VACATION_NOTICE_MESSAGE}
           </div>
         )}
         <div className="mt-4 max-w-3xl rounded-xl bg-amber-500/15 p-3 text-sm text-amber-50 ring-1 ring-amber-300/30">

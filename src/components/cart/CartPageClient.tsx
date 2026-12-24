@@ -10,9 +10,11 @@ import {
   calcLineTotal,
   formatPrice,
   generateBusinessPickupSlots,
+  getOrderingDisabledMessage,
   getWaitingTimeText,
   isPauseActive,
   isRestaurantOpen,
+  isVacationClosure,
   toCustomerItemName,
   toDisplayName,
 } from "@/lib/utils";
@@ -69,7 +71,8 @@ export function CartPageClient() {
           }
           setPickupNotice(
             disabledNow
-              ? "Online ordering is closed from 8:45 PM to 6:00 AM. Please order again after 6:00 AM."
+              ? getOrderingDisabledMessage(new Date(), settings) ??
+                "Online ordering is closed right now."
               : openNow && !paused
               ? ""
               : "ASAP is unavailable while service is paused or outside business hours. Please choose Later."
@@ -398,7 +401,9 @@ export function CartPageClient() {
           disabled
           className="mt-3 block w-full rounded-lg bg-stone-400 py-2.5 text-center text-base font-semibold text-white"
         >
-          Ordering unavailable until 6:00 AM
+          {isVacationClosure()
+            ? "Ordering unavailable during vacation"
+            : "Ordering unavailable until 6:00 AM"}
         </button>
       ) : (
         <Link

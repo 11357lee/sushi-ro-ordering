@@ -16,6 +16,9 @@ import {
   ORDERING_DISABLED_START,
   RESTAURANT_TIMEZONE,
   TAX_RATE,
+  VACATION_CLOSURE_END,
+  VACATION_CLOSURE_START,
+  VACATION_NOTICE_MESSAGE,
 } from "@/lib/constants";
 
 export function formatPrice(amount: number): string {
@@ -324,11 +327,26 @@ export function isRestaurantOpen(
   return isWithinBusinessHours(now);
 }
 
+export function isVacationClosure(now = new Date()): boolean {
+  const dateKey = restaurantCalendarDate(now);
+  return dateKey >= VACATION_CLOSURE_START && dateKey <= VACATION_CLOSURE_END;
+}
+
+export function getOrderingDisabledMessage(
+  now = new Date(),
+  settings?: Pick<RestaurantSettings, "test_mode"> | null
+): string | null {
+  if (!isOrderingDisabled(now, settings)) return null;
+  if (isVacationClosure(now)) return VACATION_NOTICE_MESSAGE;
+  return "Online ordering is closed from 8:45 PM to 6:00 AM. Please order again after 6:00 AM.";
+}
+
 export function isOrderingDisabled(
   now = new Date(),
   settings?: Pick<RestaurantSettings, "test_mode"> | null
 ): boolean {
   if (isTestModeOn(settings)) return false;
+  if (isVacationClosure(now)) return true;
   const localNow = restaurantWallClock(now);
   const start = parseTimeOnDate(ORDERING_DISABLED_START, localNow);
   const end = parseTimeOnDate(ORDERING_DISABLED_END, localNow);

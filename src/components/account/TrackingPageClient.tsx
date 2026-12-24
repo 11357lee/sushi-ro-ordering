@@ -18,6 +18,10 @@ import {
   toDisplayName,
 } from "@/lib/utils";
 
+function isGlutenFreeItem(item: NonNullable<Order["order_items"]>[number]): boolean {
+  return item.section_slug === "gluten-free" || /\(\s*gf\s*\)/i.test(item.name);
+}
+
 function timeLeft(pickupTime: string | null): string | null {
   if (!pickupTime) return null;
   const minutes = Math.ceil((new Date(pickupTime).getTime() - Date.now()) / 60000);
@@ -115,22 +119,49 @@ function OrderCard({
         <div className="mt-4 border-t border-stone-100 pt-4">
           <h2 className="text-sm font-semibold text-stone-900">Items ordered</h2>
           <ul className="mt-2 space-y-2 text-sm text-stone-700">
-            {order.order_items?.map((item) => (
-              <li key={item.id}>
-                <span className="font-medium">
-                  {item.quantity}x {toCustomerItemName(item.name)}
-                </span>
-                {item.selected_options?.length > 0 && (
-                  <p className="text-stone-500">
-                    {item.selected_options.map((o) => toDisplayName(o.name)).join(", ")}
-                  </p>
-                )}
-                {item.special_request && (
-                  <p className="italic text-stone-500">{item.special_request}</p>
-                )}
-              </li>
-            ))}
+            {order.order_items?.map((item) => {
+              const isGF = isGlutenFreeItem(item);
+              return (
+                <li
+                  key={item.id}
+                  className={isGF ? "rounded-md bg-purple-50 px-2 py-1.5" : undefined}
+                >
+                  <span className="font-medium">
+                    {item.quantity}x {toCustomerItemName(item.name)}
+                  </span>
+                  {isGF && (
+                    <span className="ml-1 whitespace-nowrap text-[11px] font-medium text-purple-800">
+                      Gluten free
+                    </span>
+                  )}
+                  {item.selected_options?.length > 0 && (
+                    <p className="text-stone-500">
+                      {item.selected_options.map((o) => toDisplayName(o.name)).join(", ")}
+                    </p>
+                  )}
+                  {item.special_request && (
+                    <p className="italic text-stone-500">{item.special_request}</p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
+          {(order.allergy_notes || order.special_instructions) && (
+            <div className="mt-3 space-y-1 text-sm text-stone-700">
+              {order.allergy_notes && (
+                <p>
+                  <span className="font-medium">Allergy notes: </span>
+                  {order.allergy_notes}
+                </p>
+              )}
+              {order.special_instructions && (
+                <p>
+                  <span className="font-medium">Special instructions: </span>
+                  {order.special_instructions}
+                </p>
+              )}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => onReorder(order)}

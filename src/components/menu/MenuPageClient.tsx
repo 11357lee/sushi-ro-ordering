@@ -8,7 +8,7 @@ import { MenuSearch } from "@/components/menu/MenuSearch";
 import { RestaurantBanner } from "@/components/menu/RestaurantBanner";
 import { BackToMainButton } from "@/components/layout/BackToMainButton";
 import { BackToTopButton } from "@/components/layout/BackToTopButton";
-import { CATEGORY_DESCRIPTION_FALLBACKS } from "@/lib/constants";
+import { categoryBackgroundClass } from "@/lib/category-colors";
 import { isRawOption } from "@/lib/data/menu-option-groups";
 import { toDisplayName } from "@/lib/utils";
 
@@ -31,8 +31,8 @@ const SINGLE_COLUMN_CATEGORY_SLUGS = new Set([
 
 function itemGridClass(categorySlug?: string | null): string {
   return SINGLE_COLUMN_CATEGORY_SLUGS.has(categorySlug ?? "")
-    ? "grid grid-cols-1 gap-3 sm:gap-4"
-    : "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3";
+    ? "grid grid-cols-1 gap-2.5 sm:gap-3"
+    : "grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3";
 }
 
 function compareBySortOrder<T extends { sort_order: number; name: string }>(a: T, b: T) {
@@ -115,6 +115,9 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
         ) {
           return true;
         }
+        if (item.options?.some((option) => option.name.toLowerCase().includes(q))) {
+          return true;
+        }
         if (q.length >= 2 && ("raw".startsWith(q) || q.includes("raw"))) {
           if (item.options?.some((option) => isRawOption(option.id))) return true;
         }
@@ -126,7 +129,7 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
   }, [liveMenu, activeSection, activeCategory, search]);
 
   const groupedByCategory = useMemo(() => {
-    if (activeCategory || search.trim()) return null;
+    if (activeCategory) return null;
 
     return sectionCategories
       .map((cat) => ({
@@ -136,7 +139,7 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
           .sort(compareBySortOrder),
       }))
       .filter((g) => g.items.length > 0);
-  }, [sectionCategories, filteredItems, activeCategory, search]);
+  }, [sectionCategories, filteredItems, activeCategory]);
 
   const activeCategoryDetails = useMemo(
     () => sectionCategories.find((cat) => cat.slug === activeCategory) ?? null,
@@ -193,16 +196,25 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
         </div>
       )}
 
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
+        {search.trim() && !activeCategory && (
+          <p className="mb-4 text-sm text-stone-600">
+            {filteredItems.length} result{filteredItems.length === 1 ? "" : "s"} across the menu
+          </p>
+        )}
         {groupedByCategory ? (
           groupedByCategory.map(({ category, items }) => (
-            <section key={category.id} id={category.slug} className="mb-10">
-              <h2 className="mb-4 text-xl font-semibold text-stone-900">
+            <section
+              key={category.id}
+              id={category.slug}
+              className={`mb-6 rounded-2xl border border-stone-200/70 px-2.5 py-3 sm:px-3.5 sm:py-4 ${categoryBackgroundClass(category.slug)}`}
+            >
+              <h2 className="mb-3 text-xl font-semibold text-stone-900">
                 {toDisplayName(category.name)}
               </h2>
-              {(category.description || CATEGORY_DESCRIPTION_FALLBACKS[category.slug]) && (
-                <p className="-mt-2 mb-4 max-w-2xl text-sm text-stone-600">
-                  {category.description || CATEGORY_DESCRIPTION_FALLBACKS[category.slug]}
+              {!search.trim() && category.description?.trim() && (
+                <p className="-mt-1.5 mb-3 max-w-2xl text-sm text-stone-600">
+                  {category.description}
                 </p>
               )}
               <div className={itemGridClass(category.slug)}>
@@ -217,17 +229,23 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
             </section>
           ))
         ) : (
-          <>
+          <div
+            className={
+              activeCategoryDetails
+                ? `rounded-2xl border border-stone-200/70 px-2.5 py-3 sm:px-3.5 sm:py-4 ${categoryBackgroundClass(
+                    activeCategoryDetails.slug
+                  )}`
+                : undefined
+            }
+          >
             {activeCategoryDetails && !search.trim() && (
               <section className="mb-5">
                 <h2 className="mb-2 text-xl font-semibold text-stone-900">
                   {toDisplayName(activeCategoryDetails.name)}
                 </h2>
-                {(activeCategoryDetails.description ||
-                  CATEGORY_DESCRIPTION_FALLBACKS[activeCategoryDetails.slug]) && (
+                {activeCategoryDetails.description?.trim() && (
                   <p className="max-w-2xl text-sm text-stone-600">
-                    {activeCategoryDetails.description ||
-                      CATEGORY_DESCRIPTION_FALLBACKS[activeCategoryDetails.slug]}
+                    {activeCategoryDetails.description}
                   </p>
                 )}
               </section>
@@ -249,7 +267,7 @@ export function MenuPageClient({ menu, settings, waitingTime }: MenuPageClientPr
                 />
               ))}
             </div>
-          </>
+          </div>
         )}
 
         {filteredItems.length === 0 && (

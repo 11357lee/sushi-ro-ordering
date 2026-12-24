@@ -66,7 +66,9 @@ struct OrderDetailView: View {
                                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     }
 
-                                    FlexibleChipWrap(items: liveOrder.extras)
+                                    if !liveOrder.extras.isEmpty {
+                                        FlexibleChipWrap(items: liveOrder.extras, compact: true)
+                                    }
 
                                     ForEach(sortedItems) { item in
                                         itemRow(item)
@@ -152,16 +154,13 @@ struct OrderDetailView: View {
             .onAppear {
                 prepMinutes = session.waitingMinutes
                 customPrepText = ""
+                Task { await session.ensureMenuLoaded() }
             }
         }
     }
 
     private var sortedItems: [AdminOrderItem] {
-        let items = liveOrder.orderItems ?? []
-        return items.sorted { lhs, rhs in
-            if lhs.isGF != rhs.isGF { return !lhs.isGF && rhs.isGF }
-            return lhs.name < rhs.name
-        }
+        session.sortedOrderItems(liveOrder)
     }
 
     private var header: some View {
@@ -209,16 +208,19 @@ struct OrderDetailView: View {
 
     private func itemRow(_ item: AdminOrderItem) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("\(item.quantity)x")
+                    .font(.title3.weight(.bold))
+                    .frame(minWidth: 36, alignment: .trailing)
                 (
-                    Text("\(item.quantity)x \(item.displayName)")
+                    Text(item.displayName)
                         .font(.title3.weight(.semibold))
                     + (
                         item.optionSummary.isEmpty
                             ? Text("")
                             : Text(" - \(item.optionSummary)")
                                 .font(.title3.weight(.regular))
-                                .foregroundColor(AdminColors.chipText)
+                                .foregroundColor(AdminColors.optionText)
                     )
                 )
                 .fixedSize(horizontal: false, vertical: true)

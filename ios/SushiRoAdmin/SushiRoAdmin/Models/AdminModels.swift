@@ -97,12 +97,14 @@ struct AdminOrderItem: Identifiable, Decodable, Equatable {
     let id: String
     let name: String
     let quantity: Int
+    let menuItemId: String?
     let sectionSlug: String?
     let specialRequest: String?
     let selectedOptions: [AdminSelectedOption]?
 
     enum CodingKeys: String, CodingKey {
         case id, name, quantity
+        case menuItemId = "menu_item_id"
         case sectionSlug = "section_slug"
         case specialRequest = "special_request"
         case selectedOptions = "selected_options"
@@ -144,6 +146,10 @@ struct AdminCustomer: Decodable, Equatable {
 
 struct OrdersResponse: Decodable {
     let orders: [AdminOrder]
+}
+
+struct PauseServiceResponse: Decodable {
+    let pauseUntil: String?
 }
 
 struct SettingsResponse: Decodable {

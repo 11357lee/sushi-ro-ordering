@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import type { RestaurantSettings, WaitingTime } from "@/types";
 import { RESTAURANT_PHONE, RESTAURANT_PHONE_LINK } from "@/lib/constants";
 import { WAITING_TIME_COLORS, WAITING_TIME_LABELS } from "@/types";
-import { getWaitingTimeText, getActiveSpecialClosure, isPauseActive, isRestaurantOpen } from "@/lib/utils";
+import {
+  getWaitingTimeText,
+  getActiveSpecialClosure,
+  isOrderingDisabled,
+  isPauseActive,
+  isRestaurantOpen,
+} from "@/lib/utils";
 
 interface RestaurantBannerProps {
   initialSettings: RestaurantSettings;
@@ -18,6 +24,7 @@ export function RestaurantBanner({
   const [settings, setSettings] = useState(initialSettings);
   const [waitingTime, setWaitingTime] = useState(initialWaitingTime);
   const [demoMode, setDemoMode] = useState(false);
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
     const refresh = async () => {
@@ -26,16 +33,22 @@ export function RestaurantBanner({
       if (data.settings) setSettings(data.settings);
       if (data.waitingTime) setWaitingTime(data.waitingTime);
       setDemoMode(Boolean(data.demoMode));
+      setNow(new Date());
     };
     refresh();
     const interval = setInterval(refresh, 15000);
-    return () => clearInterval(interval);
+    const clock = setInterval(() => setNow(new Date()), 15000);
+    return () => {
+      clearInterval(interval);
+      clearInterval(clock);
+    };
   }, []);
 
   const phone = settings.phone || RESTAURANT_PHONE;
-  const specialClosure = getActiveSpecialClosure(settings);
+  const specialClosure = getActiveSpecialClosure(settings, now);
   const testMode = Boolean(settings.test_mode);
-  const open = isRestaurantOpen(settings);
+  const open =
+    isRestaurantOpen(settings, now) && !isOrderingDisabled(now, settings);
   const paused = isPauseActive(settings.pause_until) && !testMode;
   const waitColor = WAITING_TIME_COLORS[waitingTime.minutes] ?? "bg-emerald-500";
   const closureMessage =

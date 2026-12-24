@@ -123,8 +123,8 @@ final class AdminAPIClient {
         )
     }
 
-    func pauseService(_ duration: String, closingTime: String) async throws {
-        _ = try await request(
+    func pauseService(_ duration: String, closingTime: String) async throws -> String? {
+        let data = try await request(
             path: "/api/admin",
             method: "PATCH",
             body: [
@@ -133,6 +133,8 @@ final class AdminAPIClient {
                 "closingTime": closingTime,
             ]
         )
+        let decoded = try JSONDecoder().decode(PauseServiceResponse.self, from: data)
+        return decoded.pauseUntil
     }
 
     func updateTestMode(_ enabled: Bool) async throws {

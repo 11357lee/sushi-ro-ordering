@@ -11,7 +11,12 @@ import {
   isRequiredChoiceOption,
   SWEET_ROLL_REQUIRED_FLAVOUR_COUNT,
 } from "@/lib/data/menu-option-groups";
-import { formatPrice, toCustomerItemName } from "@/lib/utils";
+import {
+  formatPrice,
+  isBentoMeatOptionName,
+  isBentoSideOptionName,
+  toCustomerItemName,
+} from "@/lib/utils";
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -19,31 +24,43 @@ interface MenuItemCardProps {
   soldOut?: boolean;
 }
 
-const BENTO_MEAT_NAMES = new Set([
-  "Chicken Teriyaki",
-  "Beef Teriyaki",
-  "Salmon Teriyaki",
-  "Shrimp Teriyaki",
-  "Chicken cutlet with spicy sauce",
-  "Pork cutlet with spicy sauce",
-  "Fish Cutlet with spicy sauce",
-  "Unagi",
-  "Grilled Mackerel",
-]);
+const BENTO_SIDE_NAMES = new Set(
+  [
+    "Maki (3 California and 3 BBQ Salmon)",
+    "Tempura (3 vegetables and 1 Shrimp)",
+    "Vegetable Gyoza",
+    "Vegetable Spring Roll",
+  ].map((name) => name.toLowerCase())
+);
 
-const BENTO_SIDE_NAMES = new Set([
-  "Maki (3 California and 3 BBQ Salmon)",
-  "Tempura (3 vegetables and 1 Shrimp)",
-  "Vegetable Gyoza",
-  "Vegetable Spring Roll",
-]);
+const VEGGIE_BENTO_SIDE_NAMES = new Set(
+  [
+    "Maki (6 cucumber-avocado)",
+    "Vegetable Tempura",
+    "Vegetable Gyoza",
+    "Vegetable Spring Roll",
+  ].map((name) => name.toLowerCase())
+);
 
-const VEGGIE_BENTO_SIDE_NAMES = new Set([
-  "Maki (6 cucumber-avocado)",
-  "Vegetable Tempura",
-  "Vegetable Gyoza",
-  "Vegetable Spring Roll",
-]);
+function optionNameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+const CHOICE_BOX_CLASS =
+  "mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 rounded-lg px-1.5 py-1";
+const CHOICE_LABEL_CLASS =
+  "inline-flex max-w-full cursor-pointer items-start gap-1.5 text-xs leading-snug sm:text-sm";
+const CHOICE_LABEL_WIDE_CLASS =
+  "flex min-w-0 max-w-full flex-[1_1_calc(50%-0.4rem)] cursor-pointer items-start gap-1.5 text-xs leading-snug sm:text-sm";
+
+function choiceLabelClass(options: { name: string }[]): string {
+  return options.some((option) => option.name.length > 22)
+    ? CHOICE_LABEL_WIDE_CLASS
+    : CHOICE_LABEL_CLASS;
+}
+const CHOICE_RADIO_CLASS = "mt-0.5 shrink-0";
+const ITEM_LABEL_CLASS =
+  "ml-0.5 inline-block whitespace-nowrap rounded-full px-1 py-0.5 align-middle text-[10px] font-medium leading-none";
 
 export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
   const addItem = useCartStore((s) => s.addItem);
@@ -79,12 +96,12 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
     { id: "33333333-3333-3333-3333-333333333604", name: "Vegetable Spring Roll", price_modifier: 0 },
   ];
   const optionChoices = item.options ?? [];
-  const bentoMeats = optionChoices.filter((option) => BENTO_MEAT_NAMES.has(option.name));
+  const bentoMeats = optionChoices.filter((option) => isBentoMeatOptionName(option.name));
   const regularBentoSidesFromOptions = optionChoices.filter((option) =>
-    BENTO_SIDE_NAMES.has(option.name)
+    BENTO_SIDE_NAMES.has(optionNameKey(option.name))
   );
   const veggieBentoSidesFromOptions = optionChoices.filter((option) =>
-    VEGGIE_BENTO_SIDE_NAMES.has(option.name)
+    VEGGIE_BENTO_SIDE_NAMES.has(optionNameKey(option.name))
   );
   const bentoSides = isVeggieBento
     ? veggieBentoSidesFromOptions.length === 4
@@ -105,9 +122,8 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
   const multiMax2Options = optionChoices.filter((option) => isMultiMax2Option(option));
   const optionalOptions = optionChoices.filter(
     (option) =>
-      !BENTO_MEAT_NAMES.has(option.name) &&
-      !BENTO_SIDE_NAMES.has(option.name) &&
-      !VEGGIE_BENTO_SIDE_NAMES.has(option.name) &&
+      !isBentoMeatOptionName(option.name) &&
+      !isBentoSideOptionName(option.name) &&
       !isRequiredChoiceOption(option) &&
       !isMultiMax2Option(option) &&
       !(isNigiriSashimi && ["2 pcs Nigiri", "3 pcs Sashimi"].includes(option.name))
@@ -192,7 +208,8 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
         item.section?.name ?? "Menu",
         accentColor,
         finalOptions,
-        specialRequest
+        specialRequest,
+        item.labels ?? []
       )
     );
     setSelectedOptions([]);
@@ -255,36 +272,42 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
   const selectedMakiSide = Boolean(selectedBentoSide?.name?.toLowerCase().includes("maki"));
   const specialRequestPlaceholder =
     isMoriawaseTray || selectedMakiSide
-      ? "Please no modification — price may differ based on your request"
-      : "Price may differ based on your request";
+      ? "No changes · price may differ"
+      : "Price may differ";
 
   return (
     <article
-      className={`flex flex-col rounded-xl border bg-white p-2.5 shadow-sm transition-shadow hover:shadow-md sm:p-3 ${
+      className={`flex flex-col rounded-xl border bg-white p-2 shadow-sm transition-shadow hover:shadow-md sm:p-2.5 ${
         isGlutenFree ? "border-purple-300 bg-purple-50/50" : "border-stone-200"
       } ${featured ? "ring-1 ring-stone-100" : ""}`}
       style={isGlutenFree ? { borderLeftWidth: 4, borderLeftColor: accentColor } : undefined}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-1.5">
+        <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold leading-snug text-stone-900 sm:text-base">
-            {toCustomerItemName(item.name)}
+            <span>{toCustomerItemName(item.name)}</span>
             {isNigiriSashimi && item.description && (
-              <span className="ml-2 text-xs font-normal text-stone-600 sm:text-sm">
+              <span className="ml-1.5 text-xs font-normal text-stone-600 sm:text-sm">
                 {item.description}
               </span>
             )}
+            {item.labels?.map((label) => (
+              <span
+                key={label.id}
+                className={`${ITEM_LABEL_CLASS} ${LABEL_COLORS[label.slug] ?? "bg-stone-100 text-stone-700"}`}
+              >
+                {label.name}
+              </span>
+            ))}
+            {isGlutenFree && (
+              <span className="ml-0.5 whitespace-nowrap text-[11px] font-medium text-purple-800">
+                Gluten free
+              </span>
+            )}
+            {soldOut && (
+              <span className={`${ITEM_LABEL_CLASS} bg-red-100 text-red-700`}>Sold out</span>
+            )}
           </h3>
-          {isGlutenFree && (
-            <span className="mt-0.5 inline-block text-[11px] font-medium text-purple-800">
-              Gluten free
-            </span>
-          )}
-          {soldOut && (
-            <span className="mt-0.5 inline-block rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-700">
-              Sold out
-            </span>
-          )}
         </div>
         <span className="shrink-0 text-sm font-semibold text-stone-900 sm:text-base">
           {displayPrice}
@@ -292,32 +315,16 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
       </div>
 
       {!isNigiriSashimi && item.description && (
-        <p className="mt-1 text-xs leading-snug text-stone-600">{item.description}</p>
-      )}
-
-      {item.labels && item.labels.length > 0 && (
-        <div className="mt-1 flex flex-wrap gap-1">
-          {item.labels.map((label) => (
-            <span
-              key={label.id}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${LABEL_COLORS[label.slug] ?? "bg-stone-100 text-stone-700"}`}
-            >
-              {label.name}
-            </span>
-          ))}
-        </div>
+        <p className="mt-0.5 text-xs leading-snug text-stone-600">{item.description}</p>
       )}
 
       {requiredChoices.length > 0 && (
-        <div className="mt-1.5 space-y-0.5 rounded-lg border border-teal-200 bg-teal-50/60 px-2 py-1.5">
-          <p className="text-[11px] font-semibold text-teal-950">Choose one *</p>
+        <div className={`${CHOICE_BOX_CLASS} border border-teal-200 bg-teal-50/60`}>
+          <p className="w-full text-[11px] font-semibold text-teal-950">Choose one *</p>
           {requiredChoices.map((option) => {
             const priceLabel = formatChoicePriceLabel(option, item.price);
             return (
-              <label
-                key={option.id}
-                className="flex cursor-pointer items-center gap-1.5 text-xs sm:text-sm"
-              >
+              <label key={option.id} className={choiceLabelClass(requiredChoices)}>
                 <input
                   type="radio"
                   name={`choice-${item.id}`}
@@ -326,16 +333,14 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
                     setSelectedChoice(option);
                     setOptionError("");
                   }}
-                  className="border-stone-300 text-teal-600 focus:ring-teal-500"
+                  className={`${CHOICE_RADIO_CLASS} border-stone-300 text-teal-600 focus:ring-teal-500`}
                 />
-                <span className="inline-flex flex-wrap items-center gap-1">
-                  <span>
-                    {option.name}
-                    {priceLabel ? ` ${priceLabel}` : ""}
-                  </span>
+                <span className="min-w-0 break-words">
+                  {option.name}
+                  {priceLabel ? ` ${priceLabel}` : ""}
                   {isRawOption(option.id) && (
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${LABEL_COLORS.raw}`}
+                      className={`ml-1 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-medium ${LABEL_COLORS.raw}`}
                     >
                       Raw
                     </span>
@@ -348,7 +353,7 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
       )}
 
       {multiMax2Options.length > 0 && (
-        <div className="mt-1.5 space-y-1.5 rounded-lg border border-pink-200 bg-pink-50/50 px-2 py-1.5">
+        <div className="mt-1 space-y-1 rounded-lg border border-pink-200 bg-pink-50/50 px-1.5 py-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-semibold text-pink-950">
               Flavours — choose exactly {SWEET_ROLL_REQUIRED_FLAVOUR_COUNT} (duplicates OK) *
@@ -394,10 +399,10 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
       )}
 
       {optionalOptions.length > 0 && (
-        <div className="mt-1.5 space-y-0.5">
-          <p className="text-[11px] font-medium text-stone-500">Options</p>
+        <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5">
+          <p className="w-full text-[11px] font-medium text-stone-500">Options</p>
           {optionalOptions.map((opt) => (
-            <label key={opt.id} className="flex cursor-pointer items-center gap-1.5 text-xs sm:text-sm">
+            <label key={opt.id} className={CHOICE_LABEL_CLASS}>
               <input
                 type="checkbox"
                 checked={selectedOptions.some((o) => o.id === opt.id)}
@@ -408,9 +413,9 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
                     price_modifier: opt.price_modifier,
                   })
                 }
-                className="rounded border-stone-300 text-teal-600 focus:ring-teal-500"
+                className={`${CHOICE_RADIO_CLASS} rounded border-stone-300 text-teal-600 focus:ring-teal-500`}
               />
-              <span>
+              <span className="min-w-0 break-words">
                 {opt.name} (+{formatPrice(opt.price_modifier)})
               </span>
             </label>
@@ -419,12 +424,12 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
       )}
 
       {isNigiriSashimi && nigiriSashimiOptions.length > 0 && (
-        <div className="mt-1.5 space-y-0.5 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5">
-          <p className="text-[11px] font-semibold text-stone-900">Choose one *</p>
+        <div className={`${CHOICE_BOX_CLASS} border border-stone-200 bg-stone-50`}>
+          <p className="w-full text-[11px] font-semibold text-stone-900">Choose one *</p>
           {nigiriSashimiOptions.map((option) => {
             const priceLabel = formatChoicePriceLabel(option, item.price);
             return (
-              <label key={option.id} className="flex cursor-pointer items-center gap-1.5 text-xs sm:text-sm">
+              <label key={option.id} className={CHOICE_LABEL_CLASS}>
                 <input
                   type="radio"
                   name={`nigiri-sashimi-${item.id}`}
@@ -433,9 +438,9 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
                     setSelectedRequiredOption(option);
                     setOptionError("");
                   }}
-                  className="border-stone-300 text-teal-600 focus:ring-teal-500"
+                  className={`${CHOICE_RADIO_CLASS} border-stone-300 text-teal-600 focus:ring-teal-500`}
                 />
-                <span>
+                <span className="min-w-0 break-words">
                   {option.name}
                   {priceLabel ? ` ${priceLabel}` : ""}
                 </span>
@@ -446,10 +451,10 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
       )}
 
       {isBentoBuilder && (
-        <div className="mt-1.5 space-y-0.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5">
-          <p className="text-[11px] font-semibold text-amber-900">Choose one meat *</p>
+        <div className={`${CHOICE_BOX_CLASS} border border-amber-200 bg-amber-50`}>
+          <p className="w-full text-[11px] font-semibold text-amber-900">Choose one meat *</p>
           {bentoMeats.map((meat) => (
-            <label key={meat.id} className="flex cursor-pointer items-center gap-1.5 text-xs sm:text-sm">
+            <label key={meat.id} className={choiceLabelClass(bentoMeats)}>
               <input
                 type="radio"
                 name={`bento-meat-${item.id}`}
@@ -458,9 +463,9 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
                   setSelectedBentoMeat(meat);
                   setOptionError("");
                 }}
-                className="border-stone-300 text-amber-600 focus:ring-amber-500"
+                className={`${CHOICE_RADIO_CLASS} border-stone-300 text-amber-600 focus:ring-amber-500`}
               />
-              <span>
+              <span className="min-w-0 break-words">
                 {meat.name} ({formatPrice(meat.price_modifier)})
               </span>
             </label>
@@ -469,10 +474,10 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
       )}
 
       {needsBentoSide && (
-        <div className="mt-1.5 space-y-0.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5">
-          <p className="text-[11px] font-semibold text-amber-900">Choose one side *</p>
+        <div className={`${CHOICE_BOX_CLASS} border border-amber-200 bg-amber-50`}>
+          <p className="w-full text-[11px] font-semibold text-amber-900">Choose one side *</p>
           {bentoSides.map((side) => (
-            <label key={side.id} className="flex cursor-pointer items-center gap-1.5 text-xs sm:text-sm">
+            <label key={side.id} className={choiceLabelClass(bentoSides)}>
               <input
                 type="radio"
                 name={`bento-side-${item.id}`}
@@ -481,9 +486,9 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
                   setSelectedBentoSide(side);
                   setOptionError("");
                 }}
-                className="border-stone-300 text-amber-600 focus:ring-amber-500"
+                className={`${CHOICE_RADIO_CLASS} border-stone-300 text-amber-600 focus:ring-amber-500`}
               />
-              <span>{side.name}</span>
+              <span className="min-w-0 break-words">{side.name}</span>
             </label>
           ))}
         </div>
@@ -497,16 +502,16 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
           placeholder={specialRequestPlaceholder}
           value={specialRequest}
           onChange={(e) => setSpecialRequest(e.target.value)}
-          className="mt-1.5 w-full rounded-md border border-stone-200 px-2 py-1.5 text-xs placeholder:text-stone-400 focus:border-teal-500 focus:outline-none sm:text-sm"
+          className="mt-1 w-full rounded-md border border-stone-200 px-2 py-1 text-xs placeholder:text-stone-400 focus:border-teal-500 focus:outline-none sm:text-sm"
         />
       )}
 
-      <div className="mt-1.5 flex flex-row flex-nowrap items-center gap-2">
-        <div className="flex w-[4.5rem] shrink-0 items-center justify-between rounded-md border border-stone-200">
+      <div className="mt-1 flex flex-col gap-1.5 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-2">
+        <div className="flex min-h-10 w-full items-center justify-between rounded-md border border-stone-200 sm:min-h-0 sm:w-[4.5rem] sm:shrink-0">
           <button
             type="button"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="px-1.5 py-1.5 text-stone-600 hover:bg-stone-50"
+            className="px-3 py-2 text-stone-600 hover:bg-stone-50 sm:px-1.5 sm:py-1.5"
           >
             −
           </button>
@@ -514,7 +519,7 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
           <button
             type="button"
             onClick={() => setQuantity((q) => q + 1)}
-            className="px-1.5 py-1.5 text-stone-600 hover:bg-stone-50"
+            className="px-3 py-2 text-stone-600 hover:bg-stone-50 sm:px-1.5 sm:py-1.5"
           >
             +
           </button>
@@ -523,7 +528,7 @@ export function MenuItemCard({ item, featured, soldOut }: MenuItemCardProps) {
           type="button"
           onClick={handleAdd}
           disabled={soldOut}
-          className={`min-w-0 flex-[1.6] rounded-md px-2 py-1.5 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${
+          className={`min-h-10 w-full whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:min-w-0 sm:flex-[1.6] sm:py-1.5 sm:text-sm ${
             added
               ? "bg-emerald-600"
               : soldOut

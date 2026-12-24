@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CartExtras, CartItem, PickupType, SelectedOption } from "@/types";
+import type { CartExtras, CartItem, Label, PickupType, SelectedOption } from "@/types";
 import { CART_TIMEOUT_MS } from "@/lib/constants";
 import { calcCartSubtotal, calcTax, calcTotal, cartItemKey } from "@/lib/utils";
 
@@ -145,7 +145,8 @@ export function buildCartItemFromMenu(
   sectionName: string,
   accentColor: string,
   selectedOptions: SelectedOption[],
-  specialRequest: string
+  specialRequest: string,
+  labels: Label[] = []
 ): Omit<CartItem, "cartId"> {
   return {
     menuItemId,
@@ -157,6 +158,7 @@ export function buildCartItemFromMenu(
     accentColor,
     selectedOptions,
     specialRequest,
+    labels,
   };
 }
 

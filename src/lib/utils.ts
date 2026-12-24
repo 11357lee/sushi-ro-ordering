@@ -10,6 +10,8 @@ import {
 import type { CartItem, Order, RestaurantSettings, SelectedOption, SpecialClosedPeriod } from "@/types";
 import {
   BUSINESS_HOURS,
+  CLOSE_BANNER_END,
+  CLOSE_BANNER_START,
   ORDERING_DISABLED_END,
   ORDERING_DISABLED_START,
   RESTAURANT_TIMEZONE,
@@ -99,26 +101,46 @@ export function toAdminOptionLabel(text: string): string {
   return toDisplayName(short);
 }
 
-const BENTO_MEAT_OPTION_NAMES = new Set([
-  "Chicken Teriyaki",
-  "Beef Teriyaki",
-  "Salmon Teriyaki",
-  "Shrimp Teriyaki",
-  "Chicken cutlet with spicy sauce",
-  "Pork cutlet with spicy sauce",
-  "Fish Cutlet with spicy sauce",
-  "Unagi",
-  "Grilled Mackerel",
-]);
+function optionNameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
 
-const BENTO_SIDE_OPTION_NAMES = new Set([
-  "Maki (3 California and 3 BBQ Salmon)",
-  "Tempura (3 vegetables and 1 Shrimp)",
-  "Vegetable Gyoza",
-  "Vegetable Spring Roll",
-  "Maki (6 cucumber-avocado)",
-  "Vegetable Tempura",
-]);
+const BENTO_MEAT_OPTION_NAMES = new Set(
+  [
+    "Chicken Teriyaki",
+    "Beef Teriyaki",
+    "Salmon Teriyaki",
+    "Shrimp Teriyaki",
+    "Chicken cutlet with spicy sauce",
+    "Pork cutlet with spicy sauce",
+    "Fish cutlet with spicy sauce",
+    "Chicken cutlet",
+    "Pork cutlet",
+    "Fish cutlet",
+    "Unagi",
+    "Grilled Mackerel",
+  ].map(optionNameKey)
+);
+
+const BENTO_SIDE_OPTION_NAMES = new Set(
+  [
+    "Maki (3 California and 3 BBQ Salmon)",
+    "Tempura (3 vegetables and 1 Shrimp)",
+    "Vegetable Gyoza",
+    "Vegetable Spring Roll",
+    "Maki (6 cucumber-avocado)",
+    "Vegetable Tempura",
+  ].map(optionNameKey)
+);
+
+export function isBentoMeatOptionName(name: string): boolean {
+  const key = optionNameKey(name);
+  return BENTO_MEAT_OPTION_NAMES.has(key) || key.includes("cutlet");
+}
+
+export function isBentoSideOptionName(name: string): boolean {
+  return BENTO_SIDE_OPTION_NAMES.has(optionNameKey(name));
+}
 
 /**
  * Admin line parts for an order item.
@@ -132,8 +154,8 @@ export function formatAdminOrderItemParts(item: {
   const normalizedName = item.name.trim().toLowerCase();
 
   if (normalizedName === "bento box") {
-    const meat = options.find((o) => BENTO_MEAT_OPTION_NAMES.has(o.name));
-    const side = options.find((o) => BENTO_SIDE_OPTION_NAMES.has(o.name));
+    const meat = options.find((o) => isBentoMeatOptionName(o.name));
+    const side = options.find((o) => isBentoSideOptionName(o.name));
     const rest = options.filter((o) => o !== meat && o !== side);
     const meatLabel = meat ? toAdminOptionLabel(meat.name) : "";
     const title = meatLabel
@@ -148,7 +170,7 @@ export function formatAdminOrderItemParts(item: {
   }
 
   if (normalizedName.includes("veggie bento")) {
-    const side = options.find((o) => BENTO_SIDE_OPTION_NAMES.has(o.name));
+    const side = options.find((o) => isBentoSideOptionName(o.name));
     const rest = options.filter((o) => o !== side);
     const optionSummary = [side, ...rest]
       .filter(Boolean)
@@ -313,6 +335,26 @@ export function isOrderingDisabled(
   return localNow >= start || localNow < end;
 }
 
+/** Countdown banner from 8:30 PM until 9:45 PM Toronto time. */
+export function getWebpageClosingBanner(
+  now = new Date(),
+  settings?: Pick<RestaurantSettings, "test_mode"> | null
+): { show: boolean; minutesLeft: number; closed: boolean } {
+  if (isTestModeOn(settings)) return { show: false, minutesLeft: 0, closed: false };
+  const localNow = restaurantWallClock(now);
+  const bannerStart = parseTimeOnDate(CLOSE_BANNER_START, localNow);
+  const webpageClose = parseTimeOnDate(ORDERING_DISABLED_START, localNow);
+  const bannerEnd = parseTimeOnDate(CLOSE_BANNER_END, localNow);
+  if (localNow < bannerStart || localNow >= bannerEnd) {
+    return { show: false, minutesLeft: 0, closed: false };
+  }
+  if (localNow >= webpageClose) {
+    return { show: true, minutesLeft: 0, closed: true };
+  }
+  const minutesLeft = Math.max(1, Math.ceil((webpageClose.getTime() - localNow.getTime()) / 60000));
+  return { show: true, minutesLeft, closed: false };
+}
+
 export function generateScheduledPickupSlots(
   closingTime = "21:00:00",
   leadMinutes = 60
@@ -420,6 +462,42 @@ export function restaurantCalendarDate(value: string | Date = new Date()): strin
   }).format(typeof value === "string" ? new Date(value) : value);
 }
 
+/** UTC instant for a Toronto wall-clock date and time (`YYYY-MM-DD`, `HH:MM[:SS]`). */
+export function restaurantDateTime(dateKey: string, time: string): Date {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const [hour, minute, second = 0] = time.split(":").map(Number);
+  const desired = Date.UTC(year, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0, second ?? 0);
+  let utc = desired;
+  for (let i = 0; i < 3; i += 1) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: RESTAURANT_TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).formatToParts(new Date(utc));
+    const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+    const wallAsUtc = Date.UTC(
+      get("year"),
+      get("month") - 1,
+      get("day"),
+      get("hour") === 24 ? 0 : get("hour"),
+      get("minute"),
+      get("second")
+    );
+    utc += desired - wallAsUtc;
+  }
+  return new Date(utc);
+}
+
+/** Today's restaurant closing instant in America/Toronto. */
+export function closingTimeToday(closingTime = "21:00:00", now = new Date()): Date {
+  return restaurantDateTime(restaurantCalendarDate(now), closingTime);
+}
+
 export function isOrderFromToday(iso: string): boolean {
   return restaurantCalendarDate(iso) === restaurantCalendarDate(new Date());
 }
@@ -454,21 +532,22 @@ const ADMIN_ITEM_CATEGORY_ORDER: Record<string, number> = {
   appetizer: 1,
   "appetizer-salad": 1,
   "gf-appetizer": 1,
+  "gf-appetizer-salad": 1,
   soup: 2,
   salad: 2,
-  ramen: 3,
-  "sushi-pizza-bento-box": 4,
-  "nigiri-sashimi": 5,
-  "gf-nigiri-sashimi": 5,
-  "traditional-roll": 6,
-  "gf-traditional-roll": 6,
-  "vegetable-roll": 7,
-  "gf-vegetable-roll": 7,
-  "fusion-roll": 8,
-  "gf-fusion-roll": 8,
-  moriawase: 9,
-  "moriawase-tray": 9,
-  "gf-moriawase": 9,
+  "nigiri-sashimi": 3,
+  "gf-nigiri-sashimi": 3,
+  "traditional-roll": 4,
+  "gf-traditional-roll": 4,
+  "vegetable-roll": 5,
+  "gf-vegetable-roll": 5,
+  "fusion-roll": 6,
+  "gf-fusion-roll": 6,
+  moriawase: 7,
+  "moriawase-tray": 7,
+  "gf-moriawase": 7,
+  "sushi-pizza-bento-box": 8,
+  ramen: 9,
   dessert: 10,
   "drinks-extra": 11,
   "gf-drinks-extra": 11,
@@ -484,15 +563,19 @@ function adminCategorySortKey(
 
 export function sortOrderItemsForAdmin(
   items: NonNullable<Order["order_items"]>,
-  menuItemsById?: Map<string, { categorySlug: string }>
+  menuItemsById?: Map<string, { categorySlug: string; categorySort?: number }>
 ): NonNullable<Order["order_items"]> {
   return [...items].sort((a, b) => {
     const aIsGF = a.section_slug === "gluten-free";
     const bIsGF = b.section_slug === "gluten-free";
-    const aCat = menuItemsById?.get(a.menu_item_id ?? "")?.categorySlug;
-    const bCat = menuItemsById?.get(b.menu_item_id ?? "")?.categorySlug;
-    const [aSection, aOrder, aSlug] = adminCategorySortKey(aCat, aIsGF);
-    const [bSection, bOrder, bSlug] = adminCategorySortKey(bCat, bIsGF);
+    const aMeta = menuItemsById?.get(a.menu_item_id ?? "");
+    const bMeta = menuItemsById?.get(b.menu_item_id ?? "");
+    const aCat = aMeta?.categorySlug;
+    const bCat = bMeta?.categorySlug;
+    const [aSection, aFallback, aSlug] = adminCategorySortKey(aCat, aIsGF);
+    const [bSection, bFallback, bSlug] = adminCategorySortKey(bCat, bIsGF);
+    const aOrder = aMeta?.categorySort ?? aFallback;
+    const bOrder = bMeta?.categorySort ?? bFallback;
     if (aSection !== bSection) return aSection - bSection;
     if (aOrder !== bOrder) return aOrder - bOrder;
     if (aSlug !== bSlug) return aSlug.localeCompare(bSlug);

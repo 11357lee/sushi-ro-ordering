@@ -23,9 +23,17 @@ final class AdminSession: ObservableObject {
     @Published var soldOutIds: [String] = []
     @Published var specialClosedPeriods: [SpecialClosedPeriod] = []
     @Published var menu: MenuResponse?
-    @Published var selectedOrderId: String?
+    @Published var selectedOrderId: String? {
+        didSet {
+            syncAlertSound()
+            if selectedOrderId != nil {
+                lastPopupActivity = Date()
+            }
+        }
+    }
     @Published var statusMessage: String?
     @Published var now = Date()
+    @Published var boardScrollToken = 0
 
     private var client: AdminAPIClient
     private let sound = OrderSoundPlayer()
@@ -34,6 +42,8 @@ final class AdminSession: ObservableObject {
     private var knownOrderIds = Set<String>()
     private var seeded = false
     private var cancelAlerted = Set<String>()
+    private var lastPopupActivity = Date()
+    private let popupIdleLimit: TimeInterval = 10 * 60
 
     init() {
         // Kitchen iPads always talk to the live restaurant domain.
@@ -58,18 +68,29 @@ final class AdminSession: ObservableObject {
         return orders.first { $0.id == selectedOrderId }
     }
 
+    var isPauseActive: Bool {
+        guard let pauseUntil, let until = ISO8601DateFormatter.parse(pauseUntil) else { return false }
+        return until > Date()
+    }
+
     var restaurantOpen: Bool {
         if testMode { return true }
-        if let pauseUntil, let until = ISO8601DateFormatter.parse(pauseUntil),
-           until > Date()
-        {
-            return false
-        }
+        if isPauseActive { return false }
         let today = AdminFormat.dayString(Date())
         if specialClosedPeriods.contains(where: { today >= $0.start && today <= $0.end }) {
             return false
         }
-        return true
+        return AdminFormat.isWithinBusinessHours(now)
+    }
+
+    var serviceStatusLabel: String {
+        if isPauseActive && !testMode { return "Paused" }
+        if testMode { return "Open" }
+        let today = AdminFormat.dayString(now)
+        if specialClosedPeriods.contains(where: { today >= $0.start && today <= $0.end }) {
+            return "Closed"
+        }
+        return AdminFormat.isServiceOpenForDisplay(now) ? "Open" : "Closed"
     }
 
     func menuGroups() -> [(section: MenuSection, category: MenuCategory, items: [MenuItemPayload])] {
@@ -127,6 +148,7 @@ final class AdminSession: ObservableObject {
             }
             await refreshSettings()
             await refreshMenu()
+            syncAlertSound()
             startPolling()
         } catch {
             authenticated = false
@@ -167,7 +189,10 @@ final class AdminSession: ObservableObject {
         clockTask?.cancel()
         clockTask = Task { [weak self] in
             while !Task.isCancelled {
-                await MainActor.run { self?.now = Date() }
+                await MainActor.run {
+                    self?.now = Date()
+                    self?.closeIdlePopupIfNeeded()
+                }
                 try? await Task.sleep(nanoseconds: 15_000_000_000)
             }
         }
@@ -180,9 +205,26 @@ final class AdminSession: ObservableObject {
             handleNewOrders(fetched)
             orders = fetched
             await refreshSettings()
+            syncAlertSound()
+            closeIdlePopupIfNeeded()
         } catch {
             // Keep last known state during brief network blips.
         }
+    }
+
+    func notePopupActivity() {
+        lastPopupActivity = Date()
+    }
+
+    /// If a popup sits untouched for 10 minutes while a new order is waiting,
+    /// close it and return staff to the top of the orders board.
+    func closeIdlePopupIfNeeded() {
+        guard selectedOrderId != nil else { return }
+        guard Date().timeIntervalSince(lastPopupActivity) >= popupIdleLimit else { return }
+        let hasPendingOrder = orders.contains(where: \.isPending)
+        guard hasPendingOrder else { return }
+        selectedOrderId = nil
+        boardScrollToken += 1
     }
 
     private func refreshSettings() async {
@@ -222,9 +264,6 @@ final class AdminSession: ObservableObject {
                     .filter { $0.status == "cancelled" && Self.isCustomerCancelled($0) }
                     .map(\.id)
             )
-            if !fetched.contains(where: \.isPending) {
-                sound.stopPendingLoop()
-            }
             return
         }
 
@@ -233,7 +272,7 @@ final class AdminSession: ObservableObject {
 
         if !newIds.isEmpty {
             let newest = fetched.first { newIds.contains($0.id) }
-            if let newest, newest.isPending, restaurantOpen {
+            if let newest, newest.isPending, restaurantOpen, selectedOrderId == nil {
                 sound.playNewOrder(kind: newest.isASAP ? "asap" : "scheduled")
             }
         }
@@ -244,9 +283,41 @@ final class AdminSession: ObservableObject {
                 sound.playCancel()
             }
         }
+    }
 
-        if !fetched.contains(where: \.isPending) {
+    /// Alert sound plays only on the main orders board while unaccepted orders remain.
+    func syncAlertSound() {
+        guard authenticated else {
+            sound.stop()
+            return
+        }
+        let pending = orders.filter(\.isPending)
+        guard restaurantOpen, selectedOrderId == nil, !pending.isEmpty else {
             sound.stopPendingLoop()
+            return
+        }
+        let kind = pending.contains(where: \.isASAP) ? "asap" : "scheduled"
+        sound.ensurePendingLoop(kind: kind)
+    }
+
+    func sortedOrderItems(_ order: AdminOrder) -> [AdminOrderItem] {
+        let items = order.orderItems ?? []
+        let menuItems = Dictionary(uniqueKeysWithValues: (menu?.items ?? []).map { ($0.id, $0) })
+        let categories = Dictionary(uniqueKeysWithValues: (menu?.categories ?? []).map { ($0.id, $0) })
+
+        return items.sorted { lhs, rhs in
+            if lhs.isGF != rhs.isGF { return !lhs.isGF && rhs.isGF }
+
+            let leftCategory = lhs.menuItemId.flatMap { menuItems[$0] }.flatMap { categories[$0.categoryId] }
+            let rightCategory = rhs.menuItemId.flatMap { menuItems[$0] }.flatMap { categories[$0.categoryId] }
+            let leftOrder = leftCategory?.sortOrder ?? 99
+            let rightOrder = rightCategory?.sortOrder ?? 99
+            if leftOrder != rightOrder { return leftOrder < rightOrder }
+
+            let leftSlug = leftCategory?.slug ?? ""
+            let rightSlug = rightCategory?.slug ?? ""
+            if leftSlug != rightSlug { return leftSlug < rightSlug }
+            return lhs.name < rhs.name
         }
     }
 
@@ -283,8 +354,8 @@ final class AdminSession: ObservableObject {
                 prepMinutes: order.isASAP ? prepMinutes : nil
             )
             sound.stop()
-            selectedOrderId = nil
             await refresh()
+            selectedOrderId = nil
         } catch {
             statusMessage = (error as? LocalizedError)?.errorDescription
         }
@@ -298,8 +369,8 @@ final class AdminSession: ObservableObject {
                 statusReason: reason
             )
             sound.stop()
-            selectedOrderId = nil
             await refresh()
+            selectedOrderId = nil
         } catch {
             statusMessage = (error as? LocalizedError)?.errorDescription
         }
@@ -342,8 +413,16 @@ final class AdminSession: ObservableObject {
 
     func pause(_ duration: String) async {
         do {
-            try await client.pauseService(duration, closingTime: closingTime)
+            let nextPause = try await client.pauseService(duration, closingTime: closingTime)
+            pauseUntil = nextPause
             await refreshSettings()
+            if duration == "clear" {
+                statusMessage = "Service resumed."
+            } else if isPauseActive {
+                statusMessage = "Service paused."
+            } else {
+                statusMessage = "Pause updated."
+            }
         } catch {
             statusMessage = (error as? LocalizedError)?.errorDescription
         }

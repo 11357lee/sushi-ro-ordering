@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Order } from "@/types";
+import {
+  acceptSecondsRemaining,
+  formatAcceptCountdown,
+} from "@/lib/order-accept-window";
 import { formatPickupTime, isRestaurantOpen } from "@/lib/utils";
 
 interface WaitingPageClientProps {
@@ -14,6 +18,7 @@ export function WaitingPageClient({ orderId }: WaitingPageClientProps) {
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [restaurantOpen, setRestaurantOpen] = useState(true);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -47,12 +52,17 @@ export function WaitingPageClient({ orderId }: WaitingPageClientProps) {
 
     poll();
     const interval = setInterval(poll, 3000);
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      clearInterval(clock);
+    };
   }, [orderId, router]);
 
   const awaitingOpen =
     order?.pickup_type === "scheduled" && !restaurantOpen && order.status === "pending";
+  const acceptRemaining = order ? acceptSecondsRemaining(order, nowMs) : null;
 
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-20 text-center">
@@ -85,6 +95,11 @@ export function WaitingPageClient({ orderId }: WaitingPageClientProps) {
           "Your order has been received. This page will update automatically when staff accepts your order."
         )}
       </p>
+      {acceptRemaining !== null && (
+        <p className="mt-4 text-lg font-bold tabular-nums text-amber-800">
+          Restaurant has {formatAcceptCountdown(acceptRemaining)} to accept
+        </p>
+      )}
       {order && (
         <p className="mt-4 text-sm text-stone-500">Order #{order.order_number}</p>
       )}

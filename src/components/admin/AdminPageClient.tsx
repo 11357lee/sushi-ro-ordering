@@ -20,7 +20,7 @@ import {
   sortOrderItemsForAdmin,
   toDisplayName,
 } from "@/lib/utils";
-import { acceptSecondsRemaining } from "@/lib/order-accept-window";
+import { acceptSecondsRemaining, formatAcceptCountdown } from "@/lib/order-accept-window";
 import { adminSound, ADMIN_SOUND_POST_CLEAR_MUTE_MS } from "@/lib/admin-sound";
 
 type AdminTab = "orders" | "settings" | "soldout";
@@ -208,7 +208,8 @@ function PopupPendingActions({
               acceptDetails.prepMinutes
             )
           }
-          className={`min-h-12 rounded-xl px-2 py-2.5 text-base font-bold text-white ${
+          disabled={acceptRemaining !== null && acceptRemaining <= 0}
+          className={`min-h-12 rounded-xl px-2 py-2.5 text-base font-bold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
             acceptRemaining !== null && acceptRemaining <= 60
               ? "bg-[#9E8C6B] hover:bg-[#8F7E5F]"
               : "bg-[#73856B] hover:bg-[#66785E]"
@@ -217,8 +218,7 @@ function PopupPendingActions({
           <span className="leading-tight">Accept</span>
           {acceptRemaining !== null && (
             <span className="ml-1.5 font-mono text-base font-extrabold tabular-nums text-white/90">
-              {Math.floor(acceptRemaining / 60)}:
-              {String(acceptRemaining % 60).padStart(2, "0")}
+              {formatAcceptCountdown(acceptRemaining)}
             </span>
           )}
         </button>
@@ -1190,6 +1190,7 @@ export function AdminPageClient() {
                   order.status === "accepted"
                     ? formatCountdown(order.pickup_time ?? null, now)
                     : null;
+                const acceptRemaining = acceptSecondsRemaining(order, now.getTime());
 
                 const orderHeader = (
                   <>
@@ -1201,6 +1202,17 @@ export function AdminPageClient() {
                     {isMissed && (
                       <p className="mb-1 rounded-md bg-orange-50 px-2 py-1 text-xs font-bold text-orange-800">
                         Missed — not accepted in 4 minutes
+                      </p>
+                    )}
+                    {isPending && acceptRemaining !== null && (
+                      <p
+                        className={`mb-1 rounded-md px-2 py-1 text-sm font-extrabold tabular-nums ${
+                          acceptRemaining <= 60
+                            ? "bg-red-50 text-red-700"
+                            : "bg-amber-50 text-amber-900"
+                        }`}
+                      >
+                        Accept in {formatAcceptCountdown(acceptRemaining)}
                       </p>
                     )}
                     {isPending && order.pickup_type === "scheduled" && (

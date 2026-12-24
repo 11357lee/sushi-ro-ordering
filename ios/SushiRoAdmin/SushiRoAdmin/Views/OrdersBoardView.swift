@@ -241,6 +241,12 @@ struct OrderCardView: View {
                     if order.status == "cancelled", order.statusReason == "Customer cancelled online" {
                         badge("Customer cancelled online", color: .red)
                     }
+                    if let acceptCountdown = order.acceptCountdownText(now: now) {
+                        badge(
+                            "Accept in \(acceptCountdown)",
+                            color: (order.acceptSecondsRemaining(now: now) ?? 0) <= 60 ? .red : .orange
+                        )
+                    }
                     if order.isPending, !order.isASAP {
                         badge("Scheduled — accept when ready", color: .cyan)
                     }

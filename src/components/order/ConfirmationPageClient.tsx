@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Order } from "@/types";
 import { useCartStore } from "@/lib/cart-store";
+import { MISSED_ORDER_CUSTOMER_MESSAGE } from "@/lib/order-accept-window";
 import { formatPickupTime, orderItemsToCartItems } from "@/lib/utils";
 
 interface ConfirmationPageClientProps {
@@ -120,11 +121,8 @@ export function ConfirmationPageClient({
         </>
       ) : isMissed ? (
         <>
-          <h1 className="text-2xl font-bold text-orange-700">Order timed out</h1>
-          <p className="mt-3 text-stone-600">
-            The restaurant did not accept your order within 4 minutes. You can place the same
-            order again.
-          </p>
+          <h1 className="text-2xl font-bold text-orange-700">Order missed</h1>
+          <p className="mt-3 text-stone-600">{MISSED_ORDER_CUSTOMER_MESSAGE}</p>
           <p className="mt-2 text-sm text-stone-500">Order #{order.order_number}</p>
         </>
       ) : isCancelled ? (
@@ -184,7 +182,7 @@ export function ConfirmationPageClient({
             onClick={handlePlaceAgain}
             className="rounded-xl bg-teal-700 px-6 py-3 font-semibold text-white hover:bg-teal-800"
           >
-            Place order again
+            Try order again
           </button>
         )}
         {showCancel && cancelCountdown !== null && cancelCountdown > 0 && !isCancelled && (

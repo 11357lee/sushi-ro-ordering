@@ -174,7 +174,24 @@ struct OrderDetailView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                if let countdown = liveOrder.countdown(now: session.now) {
+                if let acceptCountdown = liveOrder.acceptCountdownText(now: session.now) {
+                    Text("Accept in \(acceptCountdown)")
+                        .font(.caption.bold())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(
+                            ((liveOrder.acceptSecondsRemaining(now: session.now) ?? 0) <= 60
+                                ? Color.red
+                                : Color.orange
+                            ).opacity(0.18)
+                        )
+                        .foregroundStyle(
+                            (liveOrder.acceptSecondsRemaining(now: session.now) ?? 0) <= 60
+                                ? Color.red
+                                : Color.orange
+                        )
+                        .clipShape(Capsule())
+                } else if let countdown = liveOrder.countdown(now: session.now) {
                     Text(countdown)
                         .font(.caption.bold())
                         .padding(.horizontal, 8)
@@ -287,13 +304,24 @@ struct OrderDetailView: View {
                 Button {
                     Task { await session.accept(liveOrder, prepMinutes: effectivePrepMinutes) }
                 } label: {
-                    Text("Accept")
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(AdminColors.acceptFill)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    HStack(spacing: 6) {
+                        Text("Accept")
+                        if let countdown = liveOrder.acceptCountdownText(now: session.now) {
+                            Text(countdown)
+                                .font(.subheadline.weight(.heavy).monospacedDigit())
+                        }
+                    }
+                    .font(.subheadline.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(
+                        (liveOrder.acceptSecondsRemaining(now: session.now) ?? 999) <= 60
+                            ? Color(red: 0.62, green: 0.55, blue: 0.42)
+                            : AdminColors.acceptFill
+                    )
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+                .disabled((liveOrder.acceptSecondsRemaining(now: session.now) ?? 1) <= 0)
                 Button {
                     Task {
                         let reason = rejectReason == "Custom message"

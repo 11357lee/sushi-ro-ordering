@@ -193,7 +193,7 @@ final class AdminSession: ObservableObject {
                     self?.now = Date()
                     self?.closeIdlePopupIfNeeded()
                 }
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
     }

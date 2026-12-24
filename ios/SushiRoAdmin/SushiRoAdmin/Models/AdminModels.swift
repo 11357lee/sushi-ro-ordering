@@ -77,6 +77,18 @@ struct AdminOrder: Identifiable, Decodable, Equatable {
         return lines
     }
 
+    /// Seconds left for staff to accept a new ASAP order. Nil when the miss timer does not apply.
+    func acceptSecondsRemaining(now: Date) -> Int? {
+        guard isPending, isASAP, let created = ISO8601DateFormatter.parse(createdAt) else { return nil }
+        let remaining = created.addingTimeInterval(4 * 60).timeIntervalSince(now)
+        return max(0, Int(ceil(remaining)))
+    }
+
+    func acceptCountdownText(now: Date) -> String? {
+        guard let seconds = acceptSecondsRemaining(now: now) else { return nil }
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
     /// Countdown to pickup/ready time for accepted ASAP and scheduled orders.
     func countdown(now: Date) -> String? {
         guard let pickupTime, let date = ISO8601DateFormatter.parse(pickupTime) else { return nil }
